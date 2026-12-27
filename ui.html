@@ -935,6 +935,10 @@
           body +
           "</div>" +
           (foot ? '<div class="foot between">' + foot + "</div>" : "");
+        modal.oncancel = (e) => {
+          e.preventDefault();
+          closeUI();
+        };
         modal.showModal();
         modal.scrollTop = 0;
         modal.querySelector("button")?.blur();
@@ -1079,10 +1083,12 @@
         render();
       }
       function newchat() {
+        if (busy) return;
         if (threads[0].length) threads.unshift([]);
         switchTo(0);
       }
       function clearChat() {
+        if (busy) return;
         if (threads[idx].length && !confirm("删除本次对话？")) return;
         threads.splice(idx, 1);
         if (!threads.length) threads = [[]];
@@ -1177,6 +1183,7 @@
             e.preventDefault();
             end("");
           };
+          modal.querySelector('[aria-label="关闭"]').onclick = () => end("");
           $("cancel").onclick = () => end("");
           $("go").onclick = () => {
             let id = $("chosen").value;
@@ -1192,7 +1199,7 @@
         if (!manual && !cfg.default) {
           if ($("firstJudge") && $("firstJudge").value !== "unset" && $("firstAnswer").value) {
             await startNow();
-            if (!cfg.default) return;
+            if (!cfg.default || busy) return;
           } else {
             return rules();
           }
@@ -1233,14 +1240,26 @@
               break;
             }
             let id = (!manual && cfg.confirm) || d.failed || !d.ready ? await approve(d, part) : d.id;
-            if (!id) break;
+            if (!id) {
+              await api.discard(d.token);
+              break;
+            }
             let m = cfg.models[id];
             progress(m.name + " 正在回答 · " + (count + 1) + " / " + parts.length);
             let r = await api.answer(
               d.token,
               multi
                 ? []
-                : ts.slice(-cfg.context || ts.length).map((t) => ({ id: t.id, ok: t.ok, q: t.q, a: t.a })),
+                : ts
+                    .slice(-cfg.context || ts.length)
+                    .map((t) => ({
+                      id: t.id,
+                      ok: t.ok,
+                      q: t.q.slice(0, 3000),
+                      a: t.a.slice(0, 5000),
+                      connection: t.connection,
+                      isolated: t.isolated,
+                    })),
               id === d.id ? "" : id,
             );
             ts.push({
@@ -1253,13 +1272,11 @@
               route: (id === d.id ? "" : "本次改选 · ") + details(d),
               extra: [file?.name, ...selected.map((s) => s.name)].filter(Boolean).join(" · "),
               cat: d.cat,
+              isolated: multi,
             });
-            count++;
             render();
-            if (r.error) {
-              if (file) count--;
-              break;
-            }
+            if (r.error) break;
+            count++;
           }
         } catch (e) {
           tip("调用中断，请检查服务状态。");
@@ -1286,14 +1303,21 @@
           answer = $("firstAnswer").value;
         if (judge === "unset" || !answer)
           return tip("请先选择分类方式和回答模型。列表里没有想用的模型时，点「接入模型」。");
-        let c = await api.rules({
-          routes: cfg.routes,
-          extras: [],
-          context: 2,
-          judge,
-          default: answer,
-          confirm: true,
-        });
+        if (busy) return;
+        lock(true);
+        let c;
+        try {
+          c = await api.rules({
+            routes: cfg.routes,
+            extras: [],
+            context: 2,
+            judge,
+            default: answer,
+            confirm: true,
+          });
+        } finally {
+          lock(false);
+        }
         if (c.error) return tip(c.error);
         cfg = c;
         $("mode").value = "";
@@ -1380,7 +1404,7 @@
           ],
           [
             "减少调用次数",
-            "通常每项任务调用一次分类模型、一次回答模型。右上角手动指定、命中优先关键词，或选择仅用本地规则，都可跳过模型分类。分类异常时显示规则估计，并要求确认。回答失败不会切换服务重试。",
+            "通常每项任务调用一次分类模型、一次回答模型。右上角手动指定、命中优先关键词，或选择仅用本地规则，都可跳过模型分类。分类异常时显示规则估计，并要求确认。回答失败不会切换服务重试。失败任务会留在输入框内。",
           ],
           [
             "输入与多任务",
@@ -1396,7 +1420,7 @@
           ],
           [
             "数据发往哪里",
-            "分类模型只接收问题前 1,600 字符、文件名、Skill 名称和上轮类别。回答模型接收问题、选定技能正文和附件文字。仅带入同一模型的连续对话，每轮最多 3,000 字符问题与 5,000 字符回答。附件和技能原文不会作为历史重复附加。",
+            "分类模型只接收问题前 1,600 字符、文件名、Skill 名称和上轮类别。回答模型接收问题、选定技能正文和附件文字。切换模型或修改连接后不再传递旧历史。仅带入同一模型的连续对话，每轮最多 3,000 字符问题与 5,000 字符回答。附件和技能原文不会作为历史重复附加。",
           ],
           [
             "连接问题",
@@ -1408,7 +1432,7 @@
           items
             .map(([title, text]) => '<div class="guidebox"><h3>' + title + "</h3><p>" + text + "</p></div>")
             .join(""),
-          '<span class="small">知舟 MindFerry · 0.1.0</span><button class="btn" onclick="closeUI()">知道了</button>',
+          '<span class="small">知舟 MindFerry · 0.1.1</span><button class="btn" onclick="closeUI()">知道了</button>',
         );
       }
       function extensions() {
@@ -1518,8 +1542,8 @@
         button.textContent = "读取模型列表";
         if (r.error) return tip(r.error);
         $("ids").innerHTML = r.map((k) => opt(k, k, "")).join("");
-        $("model").value = "";
         $("model").focus();
+        $("model").select();
         tip("读取到 " + r.length + " 个模型，请在模型 ID 中选择。");
       }
       async function saveModel() {
