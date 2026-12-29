@@ -62,7 +62,7 @@ class Routing(unittest.TestCase):
             ("晚饭吃什么", "daily"),
             ("论文摘要", "paper"),
             ("写个 Python 脚本", "code"),
-            ("集合是什么", "other"),
+            ("集合是什么", "study"),
         ]:
             d = r.route(self.c, q)
             self.assertEqual(d["cat"], cat)

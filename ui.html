@@ -510,7 +510,7 @@
       }
       .matrix {
         display: grid;
-        grid-template-columns: 72px repeat(3, minmax(0, 1fr));
+        grid-template-columns: 76px repeat(3, minmax(0, 1fr));
         gap: 8px;
         align-items: center;
         margin: 10px 0 18px;
@@ -733,6 +733,86 @@
           height: 48vh;
         }
       }
+      #museTools[hidden] {
+        display: none;
+      }
+      #museTools {
+        display: inline-flex;
+        align-items: center;
+        gap: 0;
+        background: var(--soft);
+        border-radius: 9px;
+      }
+      #threadPick {
+        font-size: 12px;
+        max-width: 159px;
+        border: 0;
+        background-color: transparent;
+        color: var(--green);
+        padding: 6px 4px 6px 9px;
+        cursor: pointer;
+      }
+      #museTools button {
+        padding: 5px;
+        color: var(--green);
+        border-radius: 7px;
+      }
+      #museTools button svg {
+        width: 15px;
+        height: 15px;
+      }
+      #museTools[data-changed="true"] {
+        box-shadow: 0 0 0 1px #8cb9ad inset;
+      }
+      .threadChoices {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin: 9px 0 18px;
+      }
+      .threadChoices label {
+        display: flex;
+        align-items: flex-start;
+        border: 1px solid #d9e5e0;
+        gap: 9px;
+        padding: 14px;
+        border-radius: 12px;
+        cursor: pointer;
+        font-size: 14px;
+      }
+      .threadChoices label:has(input:checked) {
+        background: #edf7f2;
+        border-color: #5e9e8a;
+        color: var(--green);
+      }
+      .threadChoices input {
+        margin: 3px 1px 0 0;
+        accent-color: var(--green);
+        width: auto;
+      }
+      .threadChoices span {
+        display: block;
+        margin-top: 4px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .threadChoices b {
+        display: block;
+      }
+      #threadSettings .field {
+        margin-bottom: 10px;
+      }
+      #threadSettings .small {
+        margin: 5px 0;
+      }
+      @media (max-width: 980px) {
+        #threadPick {
+          max-width: 142px;
+        }
+        .tools button {
+          padding: 6px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -779,7 +859,15 @@
       <header class="between">
         <strong id="title">新对话</strong>
         <div class="row">
-          <select class="lock" id="mode" title="自动分流或手动指定回答模型" onchange="hint()"></select
+          <select
+            class="lock"
+            id="mode"
+            title="自动分流或手动指定回答模型"
+            onchange="
+              hint();
+              render();
+            "
+          ></select
           ><button class="lock" onclick="clearChat()" title="删除当前对话" data-i="trash"></button>
         </div>
       </header>
@@ -812,6 +900,14 @@
           <h1 id="greeting"></h1>
           <p id="intro"></p>
           <div id="examples"></div>
+          <div
+            id="signInTip"
+            style="text-align: center; padding: 9px 0 0; font-size: 12px; color: var(--muted)"
+            hidden
+          >
+            Muse 需要单独授权
+            <button class="link lock" style="font-size: 12px" onclick="models('muse')">前往登录</button>
+          </div>
         </div>
         <div class="wrap" id="turns"></div>
         <div class="wrap" id="busy"></div>
@@ -831,15 +927,26 @@
               <div class="row tools">
                 <button class="lock" onclick="attach()" data-i="clip">附件</button
                 ><button id="skillButton" class="lock" onclick="skills()" data-i="spark">选择 Skill</button>
-                <button
-                  id="multi"
-                  class="lock"
-                  onclick="splitMode()"
-                  data-i="branch"
-                  title="每个任务独立分流"
-                >
+                <button id="multi" class="lock" onclick="splitMode()" data-i="branch" title="每个任务独立分流">
                   分任务
                 </button>
+                <span id="museTools" hidden>
+                  <select
+                    class="lock"
+                    id="threadPick"
+                    aria-label="本次 Muse 旁聊方式"
+                    title="仅当本次由 Muse 网页回答时生效"
+                    onchange="pickThread()"
+                  ></select>
+                  <button
+                    class="lock"
+                    id="threadOptions"
+                    title="Muse 旁聊设置"
+                    aria-label="Muse 旁聊设置"
+                    data-i="sliders"
+                    onclick="museSettings(webID())"
+                  ></button>
+                </span>
               </div>
               <button id="send" class="btn lock" onclick="send()" data-i="up">发送</button>
             </div>
@@ -874,9 +981,7 @@
         cup: "M3 8h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM17 9h2a3 3 0 0 1 0 6h-2M8 2v2m5-2v2",
       };
       const icon = (k) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + icons[k] + '"/></svg>';
-      document
-        .querySelectorAll("[data-i]")
-        .forEach((b) => b.insertAdjacentHTML("afterbegin", icon(b.dataset.i)));
+      document.querySelectorAll("[data-i]").forEach((b) => b.insertAdjacentHTML("afterbegin", icon(b.dataset.i)));
       let api,
         cfg,
         threads = [[]],
@@ -889,7 +994,14 @@
         timer,
         editing = "",
         draft = [];
-      const cats = { daily: "日常生活", paper: "论文科研", code: "代码开发", other: "其他问题" },
+      const cats = {
+          daily: "日常生活",
+          ml: "机器学习",
+          paper: "论文实验",
+          code: "代码开发",
+          study: "学科问题",
+          other: "其他问题",
+        },
         levels = ["", "简单", "中等", "困难"];
       let modal = $("modal");
       function tip(t) {
@@ -907,10 +1019,12 @@
         modal.innerHTML = "";
       }
       const tips = {
+        "Muse 旁聊设置":
+          "在 Edge 中打开要继续的旁聊，从地址栏复制完整链接并粘贴到下方。只需绑定一次。输入框旁的选项仅对本次 Muse 提问有效，其他模型不受影响。",
         分流设置:
-          "先选分类模型和默认回答模型，再按行看类型、按列看难度。跟随默认的格子会随默认模型一起变。比如将日常简单题指向豆包，论文和代码指向 GPT。关闭确认后直接分发，分类失败仍需核对。",
+          "按行设置类型，按列设置难度。机器学习包括深度学习和模型原理。明确要求写代码或做论文实验时，优先归到代码或论文。跟随默认的格子会随默认模型一起变。分类失败时需要确认。",
         模型管理:
-          "左侧选服务，右侧填连接信息后点保存。Codex 和 Claude Code 复用本机登录，API 模型需单独配置。一个服务要用多个模型时，请复制为新模型并重新填入密钥。",
+          "左侧选服务。豆包和 Muse Code 可以在这里打开官方登录。Muse 网页沿用 Edge 登录，点「打开默认旁聊」可核对目标，无需发送消息。Codex 沿用本机登录，DeepSeek Harness 沿用桌面版服务。云端 API 单独配置。",
         本地模型扩展包:
           "这是可选配置。使用 Ollama 前，请先安装模型。启用后去模型管理读取列表、填写模型 ID，再到分流设置指定用途。",
         "选择 Skill":
@@ -966,27 +1080,118 @@
         $("mode").innerHTML = opts(old, "自动分流", true);
         hint();
         render();
-        if (
-          $("firstJudge") &&
-          first !== undefined &&
-          (!first || first === "unset" || cfg.models[first]?.ready)
-        )
+        if ($("firstJudge") && first !== undefined && (!first || first === "unset" || cfg.models[first]?.ready))
           $("firstJudge").value = first;
         if ($("firstAnswer") && cfg.models[answer]?.ready) $("firstAnswer").value = answer;
       }
+      function webID() {
+        const manual = $("mode").value;
+        if (manual) return cfg.models[manual]?.kind === "muse_web" ? manual : "";
+        if (cfg.models.muse?.kind === "muse_web") return "muse";
+        return Object.keys(cfg.models).find((i) => cfg.models[i].kind === "muse_web") || "";
+      }
+      function currentChoice(i) {
+        return threads[idx].museOnce?.[i] || cfg.models[i]?.threadMode || "new";
+      }
+      function updateThreadTools() {
+        const i = webID(),
+          m = cfg.models[i];
+        $("museTools").hidden = !m;
+        if (!m) return;
+        const choice = currentChoice(i);
+        const suffix = (mode) => (mode === m.threadMode ? "（默认）" : "（本次）");
+        $("threadPick").innerHTML =
+          opt("continue", "Muse · 续聊" + suffix("continue"), choice) +
+          opt("new", "Muse · 新旁聊" + suffix("new"), choice);
+        $("museTools").dataset.changed = String(choice !== m.threadMode);
+        $("threadPick").title =
+          (choice === "continue" ? "继续「" + (m.threadLabel || "待绑定旁聊") + "」" : "本次新开独立旁聊") +
+          "。下一次交给 Muse 时生效，用后恢复默认。";
+      }
+      function pickThread() {
+        const i = webID(),
+          m = cfg.models[i],
+          value = $("threadPick").value;
+        if (!m) return;
+        if (value === "continue" && !m.threadBound) {
+          updateThreadTools();
+          museSettings(i, "continue");
+          return;
+        }
+        const overrides = (threads[idx].museOnce ||= {});
+        if (value === m.threadMode) delete overrides[i];
+        else overrides[i] = value;
+        updateThreadTools();
+        render();
+      }
+      async function openThread(i, choice) {
+        const r = await api.open_thread(i, choice);
+        tip(r.error || r);
+      }
+      function museSettings(i, selected = "") {
+        const m = cfg.models[i];
+        if (m?.kind !== "muse_web") return;
+        const def = selected || m.threadMode || "new";
+        show(
+          "Muse 旁聊设置",
+          '<div id="threadSettings"><h3>默认旁聊方式</h3><div class="threadChoices">' +
+            '<label><input type="radio" name="threadMode" value="continue" ' +
+            checked(def === "continue") +
+            "><div><b>继续原旁聊</b><span>接着指定旁聊的上下文提问</span></div></label>" +
+            '<label><input type="radio" name="threadMode" value="new" ' +
+            checked(def === "new") +
+            "><div><b>新建旁聊</b><span>每次单独开始，不带入之前的问题</span></div></label></div>" +
+            '<div class="between"><h3>要继续的旁聊</h3><button id="openPinned" class="link" ' +
+            (m.threadBound ? "" : "disabled") +
+            ">打开已绑定旁聊</button></div>" +
+            '<label class="field">显示名称<input id="threadName" placeholder="例如，机器学习与深度学习" maxlength="40" autocomplete="off" value="' +
+            esc(m.threadLabel || "") +
+            '"></label>' +
+            '<label class="field">Muse 旁聊链接<input id="threadAddress" type="url" autocomplete="off" spellcheck="false" maxlength="200" placeholder="' +
+            (m.threadBound ? "已绑定，留空保留原链接。粘贴其他链接可替换。" : "https://muse.ai/thread/…") +
+            '"></label>' +
+            '<div class="small">在 Edge 中打开已有旁聊，复制地址栏中的完整链接。链接只在本机加密保存。</div>' +
+            '<p class="note">输入框旁可以临时改选。本次新建不会更换已绑定的原旁聊。要改为接着另一条聊，请在这里更新链接。</p></div>',
+          '<button id="threadLogin" class="link">Muse 收发设置</button><div class="row"><button class="alt" onclick="closeUI()">取消</button><button id="saveThread" class="btn">保存默认设置</button></div>',
+        );
+        $("openPinned").onclick = () => openThread(i, "continue");
+        $("threadLogin").onclick = () => models(i);
+        $("saveThread").onclick = async () => {
+          const button = $("saveThread");
+          button.disabled = true;
+          const mode = modal.querySelector('input[name="threadMode"]:checked').value;
+          const result = await api.thread_settings(i, mode, $("threadName").value, $("threadAddress").value);
+          if (result.error) {
+            button.disabled = false;
+            return tip(result.error);
+          }
+          cfg = result;
+          for (const ts of threads) if (ts.museOnce) delete ts.museOnce[i];
+          closeUI();
+          update();
+          tip(
+            mode === "continue" ? "已设为默认续聊「" + cfg.models[i].threadLabel + "」" : "默认每次新建 Muse 旁聊",
+          );
+        };
+      }
       function hint() {
+        updateThreadTools();
         const manual = $("mode").value;
         $("hint").textContent = multi
           ? "单独一行输入 --- 分隔任务，最多 6 项。每项独立发送。"
           : manual
-            ? "手动模式 · 跳过分类，直接发送给 " + cfg.models[manual].name
+            ? cfg.models[manual].kind === "muse_web"
+              ? cfg.models[manual].webAuto
+                ? "已指定 Muse · 自动收发时请让 Edge 旁聊保持在前台"
+                : "已指定 Muse · 知舟会复制问题并打开旁聊，请在网页粘贴后发送"
+              : "手动模式 · 跳过分类，直接发送给 " + cfg.models[manual].name
             : cfg.default
               ? "分类：" +
                 (cfg.models[cfg.judge]?.name || "本地规则") +
                 "　·　默认回答：" +
                 cfg.models[cfg.default].name +
                 "　·　" +
-                (cfg.confirm ? "发送前确认" : "自动发送")
+                (cfg.confirm ? "发送前确认" : "自动分流")
               : "请先设置分流，或从右上角直接指定模型";
       }
       function render() {
@@ -1006,15 +1211,31 @@
           .join("");
         $("title").textContent = ts[0]?.q.slice(0, 42) || "新对话";
         $("welcome").style.display = empty ? "block" : "none";
+        const wid = webID(),
+          wm = cfg.models[wid];
+        updateThreadTools();
+        $("signInTip").hidden = !wm;
+        if (wm) {
+          const dest =
+            currentChoice(wid) === "continue" ? "续聊「" + (wm.threadLabel || "未绑定") + "」" : "新建独立旁聊";
+          $("signInTip").innerHTML =
+            "Muse 将" +
+            esc(dest) +
+            " · " +
+            (wm.webAuto ? "自动收发" : "粘贴后发送") +
+            '<button class="link lock" style="font-size:12px" onclick="museSettings(webID())">旁聊设置</button>';
+        }
         $("greeting").textContent = cfg.default ? "今天想解决什么问题？" : "让谁判断，交给谁回答？";
         $("intro").textContent = cfg.default
-          ? "自动模式会判断任务类型和难度。也可以从右上角指定模型。"
+          ? "自动判断类型和难度。论文实验与代码优先，右上角可手动指定模型。"
           : "先选两个角色，之后可以按问题类型和难度分别设置。";
         $("examples").innerHTML = cfg.default
           ? [
-              ["cup", "冰箱里只有鸡蛋和番茄，晚饭怎么做？", "日常"],
-              ["book", "帮我梳理论文摘要的结构和论证逻辑", "论文"],
-              ["code", "用 Python 写一个二分查找，并解释边界条件", "代码"],
+              ["cup", "冰箱里只有鸡蛋和番茄，晚饭怎么做？", "daily"],
+              ["spark", "用一个例子讲清楚神经网络的反向传播", "ml"],
+              ["book", "电路中的虚短和虚断分别是什么意思？", "study"],
+
+              ["code", "用 Python 写一个二分查找，并解释边界条件", "code"],
             ]
               .map(
                 ([k, s, t]) =>
@@ -1023,7 +1244,7 @@
                   '<b style="font-weight:400">' +
                   s +
                   "</b><span>" +
-                  t +
+                  esc(exampleLabel(t)) +
                   "</span></button>",
               )
               .join("")
@@ -1045,15 +1266,25 @@
               '</div><div class="reply">' +
               (t.ok ? t.html : '<div class="red">' + esc(t.a) + "</div>") +
               '</div><div class="row small">' +
-              (t.ok
-                ? '<button class="link" onclick="copyMsg(' +
-                  i +
-                  ')">复制</button>' +
-                  (t.tokens ? esc(t.tokens) + " tokens　" : "") +
-                  "带入 " +
-                  t.turns +
-                  " 轮"
-                : "") +
+              (t.handoff
+                ? "等待在网页粘贴发送"
+                : t.ok
+                  ? '<button class="link" onclick="copyMsg(' +
+                    i +
+                    ')">复制</button>' +
+                    (t.tokens ? esc(t.tokens) + " tokens　" : "") +
+                    "带入 " +
+                    t.turns +
+                    " 轮"
+                  : cfg.models[t.id]?.kind === "muse_web"
+                    ? '<button title="仅复制原问题，不含附件和历史。请先检查 Edge 中是否已发送，避免重复提问。" class="link lock" onclick="webMuse(' +
+                      i +
+                      ')">复制原问题并打开旁聊</button>'
+                    : cfg.models[t.id]?.kind === "muse_cli"
+                      ? '<button class="link lock" onclick="models(\'muse_code\')">登录 Muse Code</button><button title="只复制问题正文，不复制附件、技能或历史。需要在 Muse 中粘贴发送。" class="link lock" onclick="desktopMuse(' +
+                        i +
+                        ')">复制问题并打开 Muse</button>'
+                      : "") +
               '<button class="link lock" onclick="reuse(' +
               i +
               ')">重新编辑</button></div></div>',
@@ -1093,6 +1324,19 @@
         threads.splice(idx, 1);
         if (!threads.length) threads = [[]];
         switchTo(0);
+      }
+      function exampleLabel(t) {
+        const row = cfg.routes[t].map((x) => x || cfg.default);
+        return row.every((x) => x === row[0]) && cfg.models[row[0]] ? cfg.models[row[0]].name : cats[t];
+      }
+      async function webMuse(i) {
+        const t = threads[idx][i];
+        let r = await api.muse_link(t.q, t.id, t.museChoice || "");
+        tip(r.error || r);
+      }
+      async function desktopMuse(i) {
+        let r = await api.muse_desktop(threads[idx][i].q);
+        tip(r.error || r);
       }
       function example(b) {
         $("query").value = b.querySelector("b").textContent;
@@ -1168,9 +1412,18 @@
               (d.failed ? "分类模型未返回有效结果，已用本地规则估计，请核对。" : "") +
               '</p><select id="chosen">' +
               opts(d.id) +
-              "</select>",
+              '</select><p class="note" id="confirmThread" hidden></p>',
             '<button id="cancel">取消</button><button class="btn" id="go">确认发送</button>',
           );
+          const preview = () => {
+            const i = $("chosen").value, m = cfg.models[i], note = $("confirmThread");
+            note.hidden = m?.kind !== "muse_web";
+            if (note.hidden) return;
+            const chat = currentChoice(i) === "continue" ? "继续「" + (m.threadLabel || "待绑定旁聊") + "」" : "新建独立旁聊";
+            note.textContent = "Muse 将" + chat + (m.webAuto ? "，自动发送并取回回答。" : "，请在网页粘贴后发送。");
+          };
+          $("chosen").onchange = preview;
+          preview();
           let done = false;
           function end(id) {
             if (done) return;
@@ -1225,9 +1478,7 @@
         lock(true);
         try {
           for (let part of parts) {
-            progress(
-              (manual ? "准备发送" : "正在判断问题类型和难度") + " · " + (count + 1) + " / " + parts.length,
-            );
+            progress((manual ? "准备发送" : "正在判断问题类型和难度") + " · " + (count + 1) + " / " + parts.length);
             let d = await api.prepare(
               part,
               manual,
@@ -1239,29 +1490,53 @@
               tip(d.error);
               break;
             }
-            let id = (!manual && cfg.confirm) || d.failed || !d.ready ? await approve(d, part) : d.id;
+            let id =
+              (!manual && cfg.confirm) ||
+              d.failed ||
+              !d.ready ||
+              (cfg.models[d.id]?.kind === "muse_web" && (file || selected.length))
+                ? await approve(d, part)
+                : d.id;
             if (!id) {
               await api.discard(d.token);
               break;
             }
             let m = cfg.models[id];
-            progress(m.name + " 正在回答 · " + (count + 1) + " / " + parts.length);
+            const chosen = m.kind === "muse_web" ? currentChoice(id) : "";
+            const target = chosen === "continue" ? "续聊「" + (m.threadLabel || "原旁聊") + "」" : "新建旁聊";
+            if (chosen === "continue" && !m.threadBound) {
+              await api.discard(d.token);
+              museSettings(id, "continue");
+              break;
+            }
+            if (m.kind === "muse_web" && !m.webAuto && parts.length > 1) {
+              await api.discard(d.token);
+              tip("手动复制到 Muse 时请逐条发送，避免剪贴板内容被覆盖。");
+              break;
+            }
+            progress(
+              m.kind === "muse_web"
+                ? m.webAuto
+                  ? "Muse · " + target + "，请保留 Edge 标签页在前台…"
+                  : "正在打开 Muse 网页 · " + target
+                : m.name + " 正在回答 · " + (count + 1) + " / " + parts.length,
+            );
             let r = await api.answer(
               d.token,
               multi
                 ? []
-                : ts
-                    .slice(-cfg.context || ts.length)
-                    .map((t) => ({
-                      id: t.id,
-                      ok: t.ok,
-                      q: t.q.slice(0, 3000),
-                      a: t.a.slice(0, 5000),
-                      connection: t.connection,
-                      isolated: t.isolated,
-                    })),
+                : ts.slice(-cfg.context || ts.length).map((t) => ({
+                    id: t.id,
+                    ok: t.ok,
+                    q: t.q.slice(0, 3000),
+                    a: t.a.slice(0, 5000),
+                    connection: t.connection,
+                    isolated: t.isolated,
+                  })),
               id === d.id ? "" : id,
+              chosen,
             );
+            if (chosen && !r.error && ts.museOnce) delete ts.museOnce[id];
             ts.push({
               q: part,
               ...r,
@@ -1269,7 +1544,8 @@
               ok: !r.error,
               id,
               name: m.name,
-              route: (id === d.id ? "" : "本次改选 · ") + details(d),
+              museChoice: chosen,
+              route: (id === d.id ? "" : "本次改选 · ") + details(d) + (chosen ? " · " + target : ""),
               extra: [file?.name, ...selected.map((s) => s.name)].filter(Boolean).join(" · "),
               cat: d.cat,
               isolated: multi,
@@ -1337,9 +1613,7 @@
             "<span>" +
             cats[k] +
             "</span>" +
-            c.routes[k]
-              .map((v, j) => '<select id="' + k + j + '">' + opts(v, "跟随默认") + "</select>")
-              .join("");
+            c.routes[k].map((v, j) => '<select id="' + k + j + '">' + opts(v, "跟随默认") + "</select>").join("");
         show(
           "分流设置",
           '<div class="two"><label class="field">第一步 · 判断类型与难度<select id="judge">' +
@@ -1396,7 +1670,7 @@
         let items = [
           [
             "第一次使用",
-            "在「模型管理」中选择服务，填好 API Key 和模型 ID，或直接使用已登录的 Codex、Claude Code。回到首页选择分类方式和默认回答模型，点「保存并开始」。窗口关闭后保留配置，本次聊天不会保存。",
+            "在「模型管理」选择本机客户端或配置 API。Muse 网页沿用 Edge 的登录。豆包和 Muse Code 使用独立官方登录，DeepSeek Harness 和 Codex 使用本机配置。回到首页选择分类方式和默认回答模型，点「保存并开始」。窗口关闭后保留配置，本次聊天不会保存。",
           ],
           [
             "按类型和难度分配",
@@ -1404,7 +1678,7 @@
           ],
           [
             "减少调用次数",
-            "通常每项任务调用一次分类模型、一次回答模型。右上角手动指定、命中优先关键词，或选择仅用本地规则，都可跳过模型分类。分类异常时显示规则估计，并要求确认。回答失败不会切换服务重试。失败任务会留在输入框内。",
+            "机器学习和深度学习概念归入机器学习，写代码和论文实验优先归入对应任务。通常每项任务调用一次分类模型、一次回答模型。右上角手动指定、命中优先关键词，或选择仅用本地规则，都可跳过模型分类。分类异常时显示规则估计，并要求确认。回答失败不会切换服务重试。失败任务会留在输入框内。",
           ],
           [
             "输入与多任务",
@@ -1416,7 +1690,11 @@
           ],
           [
             "本地扩展包",
-            "可选启用 Ollama 或 LM Studio。不会自动安装或下载模型。启用后在模型管理中读取本机模型列表并保存，再选作分类或回答模型。",
+            "千问可以只做分类，首次载入会稍慢。可选启用 Ollama 或 LM Studio。不会自动安装或下载模型。启用后在模型管理中读取本机模型列表并保存，再选作分类或回答模型。",
+          ],
+          [
+            "怎么继续之前的 Muse 旁聊",
+            "点输入框旁的 Muse 选择器，可临时选续聊或新旁聊。点旁边的设置图标可以更换绑定链接和默认方式。手动模式下按 Ctrl + V 粘贴，再发送。续聊由网页本身保留上下文，新旁聊不带入本地历史。知舟左侧的新对话不会改变 Muse 的绑定。",
           ],
           [
             "数据发往哪里",
@@ -1432,7 +1710,7 @@
           items
             .map(([title, text]) => '<div class="guidebox"><h3>' + title + "</h3><p>" + text + "</p></div>")
             .join(""),
-          '<span class="small">知舟 MindFerry · 0.1.1</span><button class="btn" onclick="closeUI()">知道了</button>',
+          '<span class="small">知舟 MindFerry · 0.1.1 旁聊版</span><button class="btn" onclick="closeUI()">知道了</button>',
         );
       }
       function extensions() {
@@ -1456,11 +1734,15 @@
         chat: "OpenAI 兼容 · Chat Completions",
         responses: "OpenAI Responses",
         anthropic: "Anthropic Messages",
+        doubao_cli: "豆包 CLI · 官方扫码登录",
+        muse_web: "Muse 网页 · Edge 登录",
+        muse_cli: "Muse Code · Meta 账号",
+        harness: "DeepSeek Harness · 桌面配置",
         codex: "Codex CLI · 本机登录",
         claude: "Claude Code CLI · 本机配置",
         ollama: "Ollama · 本地接口",
       };
-      function models(i = "doubao") {
+      function models(i = cfg.models.doubao_app ? "doubao_app" : "doubao") {
         show(
           "模型管理",
           '<div class="split"><div><button class="alt" style="width:100%;margin-bottom:9px" onclick="editModel()">＋ 新增模型</button><div id="inventory"></div></div><div id="editor"></div></div>',
@@ -1496,7 +1778,11 @@
           esc(m.name) +
           '" placeholder="给这个模型取个名字"></label><label class="field">接入方式<select id="kind" onchange="providerChange()">' +
           Object.entries(protocols)
-            .filter(([k, v]) => k !== "ollama" || cfg.addon || m.kind === k)
+            .filter(
+              ([k]) =>
+                (k !== "ollama" || cfg.addon || m.kind === k) &&
+                (k !== "harness" || cfg.models[i]?.kind === "harness"),
+            )
             .map(([k, v]) => opt(k, v, m.kind))
             .join("") +
           '</select></label><div id="network"><label class="field">基础地址<input id="url" value="' +
@@ -1505,25 +1791,84 @@
           (m.hasKey ? "已加密保存，留空保留原值" : "密钥仅在本机加密保存") +
           '"></div><div class="between" style="margin-top:8px"><b style="font-size:13px">模型 ID</b><button id="fetch" class="link" onclick="fetchModels()">读取模型列表</button></div><input id="model" value="' +
           esc(m.model) +
-          '" list="ids"><datalist id="ids"></datalist><p id="guide" class="note"></p>';
+          '" list="ids"><datalist id="ids"></datalist><p id="guide" class="note"></p><div id="authActions" class="row" style="gap:10px;margin-top:10px"></div><p class="small" id="authResult" aria-live="polite" style="margin-top:6px"></p>';
         providerChange();
         $("item" + i)?.scrollIntoView({ block: "nearest" });
       }
       function providerChange() {
         let k = $("kind").value,
-          cli = ["codex", "claude"].includes(k);
+          cli = ["codex", "claude", "muse_web", "muse_cli", "doubao_cli", "harness"].includes(k);
+        const native = {
+          doubao_cli: "使用豆包手机应用扫码登录。指定模型 ID 可避免自动切换到其他模型。客户端可能保留会话。",
+          muse_web:
+            "可在「旁聊设置」指定续聊或新建。网页会按你的 Muse 账户设置保留记录。自动收发通过 Windows 辅助功能填写本次问题并读取回答，不读取 Cookie。请保持该标签页打开。关闭自动收发改为复制后手动粘贴。更改后点保存模型。",
+          muse_cli:
+            "点击官方登录，在浏览器完成验证。勾选时仅 Muse 进程沿用系统中已启用的本机代理。更改选项后点保存模型。",
+          harness:
+            "跟随已关联的 DeepSeek Harness 桌面服务，需要能够访问它的网络。仅允许只读任务，修改桌面模型或服务地址后暂停调用。",
+        };
+        $("model").readOnly = k === "harness";
+        $("model").hidden = k === "muse_web";
+        $("model").previousElementSibling.hidden = k === "muse_web";
+        $("model").previousElementSibling.style.display = k === "muse_web" ? "none" : "";
+        $("authActions").innerHTML = "";
+        $("authResult").textContent = "";
+        if (k === "muse_web") {
+          $("authActions").innerHTML =
+            '<label class="small"><input id="webAuto" type="checkbox" ' +
+            checked(cfg.models[editing]?.webAuto) +
+            " /> 自动发送问题并取回回答</label>";
+          if (cfg.models[editing]?.kind === k)
+            $("authActions").innerHTML +=
+              '<button class="link" onclick="museSettings(editing)">旁聊设置</button><button class="link" onclick="checkLogin(false)">打开默认旁聊</button>';
+        } else if (native[k]) {
+          if (k !== "harness")
+            $("authActions").innerHTML = '<button class="alt" onclick="checkLogin(true)">官方登录</button>';
+          if (cfg.models[editing]?.kind === k)
+            $("authActions").innerHTML += '<button class="link" onclick="checkLogin(false)">检查连接</button>';
+        }
+        if (k === "muse_cli") {
+          $("authActions").innerHTML +=
+            '<label class="small"><input id="systemNetwork" type="checkbox" ' +
+            checked(cfg.models[editing]?.systemNetwork) +
+            " /> 沿用 Windows 系统代理</label>";
+        }
         $("network").hidden = cli;
         $("fetch").style.display = cli ? "none" : "block";
         $("model").placeholder = cli ? "留空使用客户端默认模型" : "填写平台提供的模型 ID";
-        $("guide").textContent = cli
-          ? "复用本机登录，可能消耗该账号的额度。Codex 使用临时只读目录，Claude Code 禁用内置工具。"
-          : editing === "doubao"
-            ? "填写火山方舟 API Key 与可用的模型 ID 或 ep- 开头的推理接入点 ID。豆包网页版登录不能替代 API Key。"
-            : "同一服务可添加多个模型。若不支持读取列表，请手填 ID。仅使用你信任的地址。";
+        $("guide").textContent =
+          native[k] ||
+          (cli
+            ? "复用本机登录，可能消耗该账号的额度。Codex 使用临时只读目录，Claude Code 禁用内置工具。"
+            : editing === "doubao"
+              ? "填写火山方舟 API Key 与可用的模型 ID 或 ep- 开头的推理接入点 ID。豆包网页版登录不能替代 API Key。"
+              : "同一服务可添加多个模型。若不支持读取列表，请手填 ID。仅使用你信任的地址。");
+      }
+      async function checkLogin(login) {
+        const status = $("authResult"),
+          kind = $("kind").value;
+        const btns = [...$("authActions").querySelectorAll("button")];
+        btns.forEach((b) => (b.disabled = true));
+        status.textContent = login ? "请在官方窗口完成登录，知舟不会读取密码或验证码。" : "正在检查本机连接…";
+        try {
+          const system = $("systemNetwork")?.checked === true;
+          const r = login ? await api.authorize(kind, system) : await api.connection(editing, system);
+          if (status === $("authResult") && $("kind").value === kind) status.textContent = r.error || r;
+          if (kind === "muse_cli" && !r.error && !String(r).includes("请完成")) {
+            if (cfg.models.muse?.kind === "muse_cli") {
+              cfg.models.muse.signInHint = false;
+              $("signInTip").hidden = true;
+            }
+          }
+        } finally {
+          btns.forEach((b) => (b.disabled = false));
+        }
       }
       function form() {
         return {
           ...Object.fromEntries(["name", "url", "key", "model", "kind"].map((k) => [k, $(k).value.trim()])),
+          webAuto: $("webAuto")?.checked === true,
+          systemNetwork: $("systemNetwork")?.checked === true,
           clear: $("clear").checked,
         };
       }

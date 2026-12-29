@@ -14,6 +14,8 @@ import win32clipboard
 import win32crypt
 from markdown_it import MarkdownIt
 
+import clients
+import muse_web
 import router as R
 
 BASE = Path(__file__).resolve().parent
@@ -86,7 +88,7 @@ def guard(f):
             return {"error": "内容编码或响应格式异常，请检查文件或模型接口。"}
         except ValueError as e:
             return {"error": str(e)[:190]}
-        except Exception:
+        except Exception:  # noqa: BLE001 - do not expose credentials in bridge exceptions
             return {
                 "error": "操作未完成，请检查文件权限、网络、服务协议或模型返回格式。"
             }
@@ -105,7 +107,9 @@ def readskill(p):
     fields = {}
     if data.startswith("---"):
         head = data.split("---", 2)[1]
-        fields = dict(re.findall(r"^(name|description):[ \t]*(.*)$", head, re.M))
+        fields = dict(
+            re.findall(r"^(name|description):[ \t]*(.*)$", head, re.MULTILINE)
+        )
     return {
         "id": hid(p),
         "name": fields.get("name", p.parent.name).strip("\"' ")[:100],
@@ -138,6 +142,8 @@ class Bridge:
     def __init__(self, path=STATE):
         self._path = path
         self._c = load(path)
+        for key in R.NAMES:
+            self._c["routes"].setdefault(key, [""] * 3)
         self._skills = {}
         self._file = None
         self._pending = {}
@@ -161,7 +167,22 @@ class Bridge:
         c = copy.deepcopy(self._c)
         for i, m in c["models"].items():
             m["ready"] = R.ready(m)
+            if m["kind"] == "muse_web":
+                m["threadBound"] = bool(m.pop("threadUrl", ""))
+                m.setdefault("threadMode", "new")
+                m.setdefault("threadLabel", "")
+            if m["kind"] == "muse_cli":
+                profile = (
+                    Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+                    / "muse/auth.json"
+                )
+                m["signInHint"] = not (
+                    os.environ.get("META_API_KEY")
+                    or Path(os.environ.get("MUSE_AUTH_PATH") or profile).is_file()
+                )
             m["hasKey"] = bool(m.pop("key"))
+            m.pop("client", None)
+            m.pop("fingerprint", None)
             m["builtin"] = len(i) != 32
         return c
 
@@ -170,10 +191,35 @@ class Bridge:
         m["url"] = m["url"].rstrip("/")
         if not m["name"]:
             raise ValueError("请填写显示名称。")
-        if m["kind"] not in (*R.CLI, "ollama", "chat", "responses", "anthropic"):
+        if m["kind"] not in (
+            *R.CLI,
+            *clients.KINDS,
+            "ollama",
+            "chat",
+            "responses",
+            "anthropic",
+        ):
             raise ValueError("协议无效。")
-        if m["kind"] in R.CLI:
+        if m["kind"] in (*R.CLI, *clients.KINDS):
             m.update(url="", key="")
+            if m["kind"] == "muse_web":
+                m.update(model="", webAuto=data.get("webAuto") is True)
+                prev = self._c["models"].get(i, {})
+                if prev.get("kind") == "muse_web":
+                    for key in ("threadUrl", "threadMode", "threadLabel"):
+                        if key in prev:
+                            m[key] = prev[key]
+            if m["kind"] == "muse_cli":
+                m["systemNetwork"] = data.get("systemNetwork") is True
+            if m["kind"] == "harness":
+                prev = self._c["models"].get(i, {})
+                if prev.get("kind") != "harness" or not prev.get("client"):
+                    raise ValueError("请使用已关联的 DeepSeek Harness 连接。")
+                m.update(
+                    client=prev["client"],
+                    fingerprint=prev["fingerprint"],
+                    model=prev["model"],
+                )
         else:
             R.validate(m["url"])
             old = self._c["models"].get(i)
@@ -184,6 +230,74 @@ class Bridge:
             if not m["key"].isascii() or any(v.isspace() for v in m["key"]):
                 raise ValueError("请检查密钥，不能含空格或中文。")
         return m
+
+    @guard
+    def authorize(self, kind, use_system=False):
+        return clients.login(kind, use_system is True)
+
+    @guard
+    def connection(self, i, use_system=None):
+        m = dict(self._c["models"][i])
+        if use_system is not None:
+            m["systemNetwork"] = use_system is True
+        return clients.check(m)
+
+    @guard
+    def thread_settings(self, i, mode, label, url):
+        c = copy.deepcopy(self._c)
+        m = c["models"].get(i, {})
+        if m.get("kind") != "muse_web" or mode not in ("new", "continue"):
+            raise ValueError("请选择 Muse 网页及有效的默认方式。")
+        if not isinstance(label, str) or not isinstance(url, str):
+            return {"error": "请检查旁聊名称和链接。"}
+        label = label.strip()
+        if len(label) > 40 or any(ord(ch) < 32 for ch in label):
+            raise ValueError("旁聊名称最多 40 个字，请勿换行。")
+        if url.strip():
+            m["threadUrl"] = muse_web.canonical(url.strip())
+        if mode == "continue" and not m.get("threadUrl"):
+            raise ValueError("请先粘贴已有旁聊链接。")
+        m["threadMode"] = mode
+        m["threadLabel"] = (label or "原旁聊") if m.get("threadUrl") else ""
+        muse_web.destination(m)
+        return self._save(c)
+
+    @guard
+    def open_thread(self, i, choice=""):
+        m = self._c["models"].get(i, {})
+        if m.get("kind") != "muse_web":
+            raise ValueError("请选择 Muse 网页。")
+        target, label = muse_web.destination(m, choice)
+        muse_web.open_chat(target)
+        return "已在 Edge 打开「" + label + "」，未发送内容。"
+
+    @guard
+    def muse_link(self, question, i="muse", choice=""):
+        if (
+            not isinstance(question, str)
+            or not question.strip()
+            or len(question) > 200000
+        ):
+            raise ValueError("请检查要复制的问题长度。")
+        m = self._c["models"].get(i, {})
+        if m.get("kind") != "muse_web":
+            raise ValueError("请先选择 Muse 网页。")
+        target, label = muse_web.destination(m, choice)
+        result = self.copytext(question)
+        if result is not True:
+            raise ValueError("复制失败，请重试。")
+        muse_web.open_chat(target)
+        return "已复制问题，请在 Muse「" + label + "」粘贴并发送。"
+
+    @guard
+    def muse_desktop(self, question):
+        if not question.strip() or len(question) > 80000:
+            raise ValueError("请先输入问题。")
+        result = self.copytext(question)
+        if result is not True:
+            raise ValueError("无法复制，请稍后再试。")
+        os.startfile(r"shell:AppsFolder\Facebook.Muse_8xx8rvfyw5nnt!App")
+        return "已复制问题正文，请在 Muse 选好会话后粘贴并发送。"
 
     @guard
     def models(self, i, data):
@@ -224,7 +338,9 @@ class Bridge:
         data = json.loads((BASE / "local-models.json").read_text(encoding="utf8"))
         for i, n, k, b, m in data:
             if enable:
-                c["models"].setdefault(i, dict(name=n, kind=k, url=b, model=m, key=""))
+                c["models"].setdefault(
+                    i, {"name": n, "kind": k, "url": b, "model": m, "key": ""}
+                )
             else:
                 if (
                     i in (c["judge"], c["default"])
@@ -339,7 +455,7 @@ class Bridge:
         return task
 
     @guard
-    def answer(self, token, hist, override):
+    def answer(self, token, hist, override, thread_choice=""):
         with self._lock:
             if token not in self._pending:
                 raise ValueError("请求已处理或设置已更改，请重新发送。")
@@ -349,6 +465,13 @@ class Bridge:
             m = self._c["models"][i]
             version = self._versions[i]
             n = self._c["context"]
+        # The selected online chat already owns its context. Do not resend
+        # previous local turns to either a continuing or a fresh Muse thread.
+        if m["kind"] == "muse_web":
+            n = 0
+            muse_web.destination(m, thread_choice)
+            if thread_choice:
+                m = dict(m, threadMode=thread_choice)
         task = self._build_prompt(m, *material)
         msg = []
         for h in hist[-n:] if n else []:
@@ -357,19 +480,40 @@ class Bridge:
             if h["id"] == i and h.get("ok") and h.get("connection") == version:
                 msg.extend(
                     [
-                        dict(role="user", content=h["q"][:3000]),
-                        dict(role="assistant", content=h["a"][:5000]),
+                        {"role": "user", "content": h["q"][:3000]},
+                        {"role": "assistant", "content": h["a"][:5000]},
                     ]
                 )
             else:
                 msg = []
-        msg.append(dict(role="user", content=task))
+        msg.append({"role": "user", "content": task})
+        if m["kind"] == "muse_web" and not m.get("webAuto"):
+            link = (
+                self.muse_link(task)
+                if i == "muse" and not thread_choice
+                else self.muse_link(task, i, thread_choice)
+            )
+            if isinstance(link, dict):
+                return link
+            a = link + " 回答会显示在 Edge。"
+            return {
+                "a": a,
+                "html": MD.render(a),
+                "tokens": None,
+                "turns": 0,
+                "connection": None,
+                "handoff": True,
+            }
         a, t = R.ask(m, msg)
         if not a:
             raise ValueError("未收到回复。")
-        return dict(
-            a=a, html=MD.render(a), tokens=t, turns=len(msg) // 2, connection=version
-        )
+        return {
+            "a": a,
+            "html": MD.render(a),
+            "tokens": t,
+            "turns": len(msg) // 2,
+            "connection": version,
+        }
 
     @guard
     def copytext(self, text):
@@ -389,7 +533,7 @@ def run():
     ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("MindFerry.Desktop")
     try:
         bridge = Bridge()
-    except Exception:
+    except Exception:  # noqa: BLE001 - keep the original encrypted profile on startup failure
         ctypes.windll.user32.MessageBoxW(
             None,
             "无法读取当前 Windows 用户的配置，原文件未覆盖。\n" + str(STATE),
