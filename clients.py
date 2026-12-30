@@ -8,7 +8,9 @@ import subprocess as sp
 import tempfile
 from pathlib import Path
 
+import activity
 import muse_web
+import trials
 
 KINDS = ("doubao_cli", "muse_cli", "muse_web", "harness")
 BIN = Path(os.environ["LOCALAPPDATA"]) / "Programs" / "MindFerry" / "clients"
@@ -251,11 +253,9 @@ def ask(m, prompt):
         else:
             raise ValueError("不支持的本机连接。")
         try:
-            res = sp.run(
+            res = trials.run_client(
                 args,
-                check=False,
                 input=stdin,
-                capture_output=True,
                 cwd=d,
                 timeout=300,
                 creationflags=sp.CREATE_NO_WINDOW,
@@ -276,7 +276,12 @@ def ask(m, prompt):
                     result = data.get("result")
                     text = result.get("content") if isinstance(result, dict) else result
                     if isinstance(text, str) and text.strip():
-                        return text.strip(), None
+                        usage = (
+                            result.get("usage") if isinstance(result, dict) else None
+                        )
+                        return text.strip(), activity.reported(
+                            usage or data.get("usage")
+                        )
             else:
                 return out, None
         if k == "harness":

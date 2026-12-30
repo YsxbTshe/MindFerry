@@ -72,6 +72,32 @@ class ThreadSettings(unittest.TestCase):
         self.copy.assert_not_called()
         self.launch.assert_not_called()
 
+    def test_classifier_is_private_persistent_and_isolated(self):
+        self.pin()
+        config = app.load(self.path)
+        config["models"]["muse"]["webAuto"] = True
+        self.bridge._save(config)
+        config.update(judge="muse", default="muse", context=2)
+        target = "https://muse.ai/thread/classify-only"
+        with patch.object(mw, "create_classifier", return_value=target) as create:
+            state = self.bridge.rules(config)
+            self.assertEqual(state["judge"], "muse")
+            self.assertNotIn(target, str(state))
+            self.bridge = app.Bridge(self.path)
+            self.bridge.rules(state)
+            create.assert_called_once()
+        self.assertIn(
+            "error", self.bridge.thread_settings("muse", "continue", NAME, target)
+        )
+        with patch.object(mw, "answer", side_effect=["11", "22", "已回复"]) as answer:
+            for q in ["晚上吃什么", "解释深度学习"]:
+                d = self.bridge.prepare(q, "", [], False, "")
+                self.assertFalse(d["failed"])
+                self.assertEqual(answer.call_args.args[1], "classify-only")
+            self.bridge.answer(d["token"], [], "")
+            self.assertEqual(answer.call_args.args[1], TOKEN)
+            self.assertEqual(answer.call_count, 3)
+
     def test_config_roundtrip_and_private_link(self):
         before = app.load(self.path)
         m = self.pin()

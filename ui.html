@@ -5,9 +5,10 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'; img-src data:; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'; img-src data: blob:; base-uri 'none'; form-action 'none'"
     />
     <title>知舟 · MindFerry</title>
+    <!-- local math -->
     <style>
       :root {
         --ink: #1a2e31;
@@ -398,6 +399,15 @@
         font-size: 15px;
         line-height: 1.8;
         user-select: text;
+      }
+      .formula {
+        font-size: 1.08em;
+      }
+      .formula.display {
+        display: block;
+        overflow-x: auto;
+        padding: 5px 0;
+        margin: 6px 0;
       }
       .reply p {
         margin: 7px 0;
@@ -813,7 +823,278 @@
           padding: 6px;
         }
       }
+
+      .counters {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin: 8px 0 12px;
+      }
+      .counters div {
+        background: var(--soft);
+        color: var(--green);
+        padding: 13px;
+        border-radius: 10px;
+        font-size: 13px;
+      }
+      .counters b {
+        display: block;
+        font-size: 23px;
+        margin-top: 5px;
+      }
+      .savings {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 5px 12px;
+        padding: 14px 16px;
+        color: #fff;
+        background: var(--green);
+        border-radius: 12px;
+        margin: 6px 0 14px;
+        overflow-wrap: anywhere;
+      }
+      .savings strong {
+        font-size: 21px;
+        line-height: 1.25;
+      }
+      .savings small {
+        grid-column: 1/-1;
+        color: #dbf8eb;
+      }
+      .question summary {
+        cursor: pointer;
+        color: var(--green);
+        font-size: 13px;
+        margin-top: 6px;
+      }
+      .question details div {
+        font-size: 14px;
+        max-height: 220px;
+        overflow: auto;
+      }
+      .meter th {
+        position: sticky;
+        top: 0;
+        background: white;
+      }
+      .meter {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+        text-align: left;
+      }
+      .meter tr,
+      .savedRow {
+        border-bottom: 1px solid #e1eae7;
+      }
+      .meter td,
+      .meter th {
+        padding: 8px 5px;
+      }
+      .savedRow {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 0;
+      }
+      .savedRow .grow {
+        text-align: left;
+        overflow-wrap: anywhere;
+        min-width: 0;
+      }
+      .savedRow small {
+        display: block;
+        color: var(--muted);
+      }
+      .drafts {
+        margin: 12px 0;
+        padding: 10px;
+        background: var(--soft);
+        border-radius: 8px;
+      }
+      .drafts summary {
+        cursor: pointer;
+        color: var(--green);
+      }
+      .drafts div {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      #readout {
+        width: 100%;
+        padding: 10px;
+        resize: vertical;
+        border-radius: 9px;
+        border: 1px solid #bad3cc;
+        font: inherit;
+      }
+      #teamline {
+        color: var(--green);
+        font-size: 12px;
+        overflow-wrap: anywhere;
+      }
+      nav {
+        overflow-y: auto;
+        flex-shrink: 0;
+      }
+      @media (max-height: 700px) {
+        aside nav button {
+          padding-block: 6px;
+        }
+      }
+      [hidden] {
+        display: none !important;
+      }
+      #quotaDot {
+        margin-left: auto;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #1a996d;
+      }
+      #where {
+        max-width: 155px;
+        gap: 5px;
+        font-size: 13px;
+      }
+      #placeName {
+        max-width: 113px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .panel3 {
+        margin: 13px 0;
+        padding: 13px 16px;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+      }
+      .panel3 .two,
+      .repoForm {
+        margin: 10px 0;
+        align-items: end;
+      }
+      #accountInfo {
+        margin: 14px 0;
+      }
+      #paused {
+        padding: 10px 16px;
+        background: #fff4d9;
+        color: #774c0a;
+        border-radius: 12px;
+        font-size: 13px;
+        margin-bottom: 8px;
+      }
+      .repoForm {
+        display: grid;
+        grid-template-columns: 1fr 125px auto;
+        gap: 8px;
+      }
+      #pickFiles {
+        max-height: 170px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        overflow: auto;
+        margin: 9px 0;
+      }
+      #pickFiles label {
+        display: block;
+        padding: 5px 10px;
+        overflow-wrap: anywhere;
+        font-size: 13px;
+      }
+      #pickFiles label:hover {
+        background: var(--soft);
+      }
+      #cloudQ {
+        font: inherit;
+        resize: vertical;
+        border: 1px solid #bdd3c9;
+        border-radius: 10px;
+        padding: 12px;
+        width: 100%;
+        margin: 7px 0;
+      }
+      #cloudResult:empty {
+        display: none;
+      }
+      #cloudResult.savings {
+        display: block;
+      }
+      .routeTabs {
+        display: flex;
+        gap: 8px;
+        margin-block: 12px;
+      }
+      .routeTabs button {
+        flex: 1;
+      }
+      .routeTabs button.active {
+        background: var(--green);
+        color: white;
+        border-color: var(--green);
+      }
+      #dotOptions .field,
+      #codexOptions .field {
+        margin-bottom: 10px;
+      }
+      aside nav button {
+        padding-block: 8px;
+      }
+      @media (max-height: 680px) {
+        aside nav button {
+          padding-block: 5px;
+        }
+        nav {
+          max-height: 60vh;
+        }
+      }
+      @media (max-width: 980px) {
+        header strong {
+          max-width: 24%;
+        }
+        #where {
+          max-width: 110px;
+        }
+        #mode {
+          max-width: 175px;
+        }
+      }
+      #threads button .state {
+        display: block;
+        font-weight: 500;
+        font-size: 11px;
+        line-height: 1.55;
+        color: var(--green);
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #threads button .attention {
+        color: #95631a;
+      }
+      #threads button .subject {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #busy {
+        font-size: 13px;
+        max-height: 112px;
+        overflow: auto;
+        overflow-wrap: anywhere;
+      }
+      #busy .btn {
+        margin-left: 10px;
+        padding: 6px 12px;
+      }
+      #busy .spin {
+        margin-right: 7px;
+      }
+      #busy .red {
+        margin-right: 10px;
+      }
     </style>
+    <!-- category styles -->
   </head>
   <body>
     <aside>
@@ -845,9 +1126,16 @@
         知舟 <span>MindFerry</span>
       </div>
       <button class="btn lock" onclick="newchat()" data-i="plus">新对话</button>
+      <button class="lock alt" id="myTopics" onclick="rules(1)" data-i="branch">自定义分类</button>
       <div class="caption">本次会话</div>
       <div id="threads" class="grow"></div>
       <nav>
+        <button class="lock" onclick="historyView()" data-i="history">历史对话</button>
+        <button class="lock" onclick="cloudView()" data-i="cloud">云服务</button>
+        <button class="lock" id="quotaEntry" onclick="budget()" data-i="shield">
+          额度保护<span id="quotaDot" hidden></span>
+        </button>
+        <button class="lock" onclick="dashboard()" data-i="chart">用量与设置</button>
         <button class="lock" onclick="rules()" data-i="sliders">分流设置</button>
         <button class="lock" onclick="models()" data-i="box">模型管理</button>
         <button class="lock" onclick="skills()" data-i="spark">技能库</button>
@@ -859,11 +1147,18 @@
       <header class="between">
         <strong id="title">新对话</strong>
         <div class="row">
+          <button id="where" class="lock" data-i="folder" title="选择任务位置" onclick="locations()">
+            <span id="placeName">此计算机</span>⌄
+          </button>
+          <button class="lock alt" id="teamButton" onclick="collaborate()" title="为下一次提问选择分析与复核模型">
+            协作
+          </button>
           <select
             class="lock"
             id="mode"
             title="自动分流或手动指定回答模型"
             onchange="
+              topicButton();
               hint();
               render();
             "
@@ -914,19 +1209,36 @@
       </section>
       <footer>
         <div class="wrap">
+          <div class="between" id="paused" hidden>
+            <span id="pauseText"></span
+            ><button class="link" onclick="api.quota('cancel', focused.job?.owner || '')">取消等待</button>
+          </div>
           <div class="compose">
+            <div id="teamline"></div>
+            <button
+              id="topicChip"
+              class="chip lock"
+              hidden
+              onclick="
+                categoryPick = null;
+                render();
+                hint();
+              "
+              title="取消本次指定"
+            ></button>
             <div id="chips"></div>
             <textarea
               id="query"
               class="lock"
               rows="2"
-              placeholder="输入问题，或添加论文、代码文件…"
+              placeholder="输入问题、粘贴截图，或拖入图片…"
               aria-label="输入问题"
             ></textarea>
             <div class="between">
               <div class="row tools">
-                <button class="lock" onclick="attach()" data-i="clip">附件</button
+                <button class="lock" onclick="attach()" data-i="clip">附件 / 图片</button
                 ><button id="skillButton" class="lock" onclick="skills()" data-i="spark">选择 Skill</button>
+                <button id="topicButton" class="lock" onclick="selectOnce()">指定分类</button>
                 <button id="multi" class="lock" onclick="splitMode()" data-i="branch" title="每个任务独立分流">
                   分任务
                 </button>
@@ -965,6 +1277,11 @@
             (s) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[s],
           );
       const icons = {
+        cloud: "M6 18a5 5 0 0 1-1-10 7 7 0 0 1 13 2 4 4 0 0 1 0 8H6Z",
+        shield: "m12 3 8 3v6q-1 6-8 10-7-4-8-10V6z M8 12l3 3 5-6",
+        folder: "M3 6q0-2 2-2h5l3 3h6q2 0 2 2v9q0 2-2 2H5q-2 0-2-2zM3 10h18",
+        history: "M3 11a9 9 0 1 1 2 7 M3 5v6h6 M12 7v5l3 2",
+        chart: "M4 4v16h16M9 15v-4m5 4V5m5 10V8",
         branch:
           "M5 19V5m0 9c9 0 14-2 14-9 M5 14c8 0 14 0 14 5 M3 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M17 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M17 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0",
         plus: "M5 12h14M12 5v14",
@@ -985,6 +1302,7 @@
       let api,
         cfg,
         threads = [[]],
+        focused = threads[0],
         idx = 0,
         file = null,
         selected = [],
@@ -994,6 +1312,385 @@
         timer,
         editing = "",
         draft = [];
+
+      let place = null,
+        quotaTimer,
+        polling = false,
+        cloudDraft = "",
+        cloudKind = "muse";
+      const dateLabel = (seconds) =>
+        new Date(seconds * 1000).toLocaleString("zh-CN", {
+          month: "numeric",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        });
+      function quotaBadge(c) {
+        $("quotaDot").hidden = !c.on;
+        $("quotaEntry").title = c.on ? "已开启 · 到限额自动等待" : "手动设置何时暂停和恢复";
+      }
+      function monitorQuota() {
+        clearInterval(quotaTimer);
+        if (!busy) {
+          $("paused").hidden = true;
+          return;
+        }
+        quotaTimer = setInterval(async () => {
+          if (polling || !busy) return;
+          polling = true;
+          try {
+            const owner = focused.job?.owner || "";
+            const r = await api.quota("waiting", owner);
+            if (!busy || owner !== (focused.job?.owner || "")) return;
+            $("paused").hidden = !r.until;
+            if (r.until) {
+              const secs = Math.max(0, Math.ceil(r.until - Date.now() / 1000));
+              $("pauseText").textContent =
+                r.reason +
+                "。" +
+                dateLabel(r.until) +
+                " 自动复查，剩余 " +
+                Math.floor(secs / 60) +
+                " 分 " +
+                (secs % 60) +
+                " 秒。请保持知舟运行。";
+            }
+          } finally {
+            polling = false;
+          }
+        }, 1000);
+      }
+      function drawAccount(s) {
+        if (!$("accountInfo")) return;
+        const c = s.config,
+          f = s.live.five,
+          w = s.live.week;
+        const ref =
+          c.points >= 3
+            ? "按本机样本折算，100% 约对应 " +
+              numbers(Math.round((c.sampled * 100) / c.points)) +
+              " Token。样本覆盖 " +
+              c.points +
+              " 个百分点，其他同时运行的任务会影响换算。"
+            : "启用后，知舟会用有实报用量的 Codex 调用估算你的使用量。累计观察到至少 3 个百分点的变化后显示参考值。";
+        $("accountInfo").innerHTML =
+          `<div class="savings"><span>${f ? esc(String(s.live.plan).toUpperCase()) + " · 5 小时" : "Codex · 5 小时"}</span><strong>${f ? "剩余 " + (100 - f.used) + "%" : "暂未读取"}</strong><small>${f ? dateLabel(f.reset) + " 重置" + (w ? "　·　周额度剩余 " + (100 - w.used) + "%" : "") : esc(s.issue || "正在通过本机 Codex 核对额度…")}</small></div>
+    <p class="note"><b>Plus 每 5 小时没有固定 Token 数。</b> 模型、上下文和任务不同，消耗也不同。官方保护按百分比执行。<button class="link" onclick="api.quota('help')">查看官方说明</button></p>
+    <p class="small">${esc(ref)} 仅供估算，不代表套餐上限。</p>`;
+      }
+      async function budget() {
+        const s = await api.quota();
+        if (s.error) return tip(s.error);
+        const c = s.config;
+        show(
+          "额度保护",
+          `<div class="between"><label><input type="checkbox" id="quotaOn" ${checked(c.on)}> <b>自动暂停与恢复</b></label><button class="link" id="recheck">刷新额度</button></div>
+  <div id="accountInfo"></div>
+  <section class="panel3"><label><input id="officialOn" type="checkbox" ${checked(c.official)}> 保护 Codex 五小时额度</label>
+    <div class="two"><label class="field">保留比例（%）<input type="number" id="keep" min="0" max="99" value="${c.keep}"></label><p id="whenPause" class="note"></p></div>
+    <p class="small">适用于知舟调用的本机 Codex 和 Codex Cloud。周额度用完也会等到重置。无法读取时暂停并自动复查。</p>
+  </section>
+  <section class="panel3"><div class="between"><b>自定周期预算</b><span class="small">本周期已用约 ${numbers(c.spent)} Token</span></div>
+    <div class="two"><label class="field">周期（分钟，5 小时为 300）<input type="number" id="period" min="1" max="43200" value="${c.minutes}"></label>
+    <label class="field">Token 上限（0 为关闭）<input type="number" id="cap" min="0" max="10000000000" value="${c.cap}"></label></div>
+    <label class="field">统计范围<select id="scope">${opt("*", "知舟内全部模型合计", c.scope) + opts(c.scope)}</select></label>
+    <div class="small">${c.start ? dateLabel(c.start + 60 * c.minutes) + " 到期。" : "从第一次调用起计时。"}优先用服务实报，缺失时估算。更换周期或统计范围会重新计数。</div>
+  </section><p class="note">只暂停下一次调用，不中断已开始的请求，单次请求可能越过阈值。两个限制同时开启时都要满足才继续。请保持应用运行。外部应用和已提交的云任务独立执行。</p>`,
+          '<button onclick="closeUI()">取消</button><button class="btn" id="saveQuota">保存设置</button>',
+        );
+        const refresh = async () => {
+          let btn = $("recheck");
+          btn.disabled = true;
+          btn.textContent = "读取中…";
+          const s = await api.quota("refresh");
+          if (btn.isConnected) {
+            btn.disabled = false;
+            btn.textContent = "刷新额度";
+            if (!s.error) drawAccount(s);
+            else tip(s.error);
+          }
+        };
+        $("keep").oninput = () => {
+          $("whenPause").textContent =
+            "五小时已用 " + Math.max(1, 100 - Number($("keep").value)) + "% 时，自动等到重置。";
+        };
+        $("keep").oninput();
+        drawAccount(s);
+        $("recheck").onclick = refresh;
+        refresh();
+        $("saveQuota").onclick = async () => {
+          const d = {
+            on: $("quotaOn").checked,
+            official: $("officialOn").checked,
+            keep: Number($("keep").value),
+            minutes: Number($("period").value),
+            cap: Number($("cap").value),
+            scope: $("scope").value,
+          };
+          let r = await api.quota("save", d);
+          if (r.error) return tip(r.error);
+          quotaBadge(r.config);
+          closeUI();
+          tip(d.on ? "额度保护已开启" : "已关闭额度保护");
+        };
+      }
+      function placeButton() {
+        $("placeName").textContent = place ? place.label : "此计算机";
+        $("where").title = place ? place.url || place.root : "选择任务位置";
+        $("where").classList.toggle("active", !!place);
+      }
+      async function locations() {
+        show(
+          "任务位置",
+          `<p class="note">当前为 <b>${esc(place ? place.url || place.root : "此计算机")}</b>。切换对话会解除连接。</p>
+  <div class="two"><button class="alt" id="ownPC">此计算机 · 默认</button><button class="alt" id="fromDir">选择本机文件夹</button></div>
+  <section class="panel3"><b>云端代码仓库</b><div class="repoForm"><label class="field">仓库地址<input id="repoAddress" placeholder="https://github.com/用户名/仓库名" value="${esc(place?.url || "")}"></label><label class="field">分支<input id="repoBranch" placeholder="默认分支" value="${esc(place?.branch || "")}"></label><button class="alt" id="fromRepo">连接仓库</button></div>
+  <div class="small">支持 GitHub、GitLab 和 Gitee。沿用本机 Git 登录并读取该分支的临时快照。不会自动推送。需要关机后继续时，请选择云服务。</div></section>
+  <div id="project"></div><p class="note" id="placeNote">只连接你信任的项目。普通模型、协作者和备用模型仅收到勾选的文件内容。本机 Codex 作为主回答模型时可在选定项目只读工作，可能读取其他文件。请避开密钥和个人资料。</p>`,
+          '<button id="repoCloud" class="link">前往云服务</button><button class="btn" id="useLocation">完成</button>',
+        );
+        let pending = place,
+          checks = new Set(place?.chosen || []);
+        const renderList = () => {
+          $("project").innerHTML = pending
+            ? `<div class="between"><b>${esc(pending.label)}</b><span id="fileCount" class="small"></span></div>
+    <input type="search" placeholder="按路径查找文件" id="searchFiles" aria-label="筛选文件">
+    <div id="pickFiles"></div><p class="small">可勾选 10 个文件，共 60,000 字符。不勾选时请指定本机 Codex。${pending.truncated ? "大项目只列出部分文件。" : ""}</p>`
+            : '<p class="note">此计算机模式使用现有连接。可以手动添加附件，知舟不会自动扫描硬盘。</p>';
+          if (!pending) return;
+          function count() {
+            $("fileCount").textContent = "已选 " + checks.size + " / " + pending.files.length;
+          }
+          function list() {
+            const term = $("searchFiles").value.toLowerCase();
+            $("pickFiles").innerHTML =
+              pending.files
+                .map((path, i) =>
+                  path.toLowerCase().includes(term)
+                    ? `<label><input type="checkbox" value="${i}" ${checked(checks.has(i))}> ${esc(path)}</label>`
+                    : "",
+                )
+                .join("") || emptyMsg("没有匹配的文本文件");
+          }
+          $("pickFiles").onchange = (e) => {
+            let i = Number(e.target.value);
+            if (e.target.checked && checks.size >= 10) {
+              e.target.checked = false;
+              return tip("最多选择 10 个文件。");
+            }
+            if (e.target.checked) checks.add(i);
+            else checks.delete(i);
+            count();
+          };
+          $("searchFiles").oninput = list;
+          list();
+          count();
+        };
+        renderList();
+        async function pick(type) {
+          const block = modal.querySelectorAll("button");
+          block.forEach((b) => (b.disabled = true));
+          const msg = $("placeNote");
+          let old = msg.textContent;
+          msg.textContent = type === "remote" ? "正在读取仓库，首次连接可能需要一些时间…" : "请选择任务文件夹。";
+          modal.oncancel = (e) => e.preventDefault();
+          try {
+            let r = await api.location(type, {
+              key: place?.key || "",
+              url: $("repoAddress").value,
+              branch: $("repoBranch").value,
+            });
+            if (r.error) return tip(r.error);
+            if (!r.key && type !== "clear") return;
+            pending = r.key ? r : null;
+            checks = new Set();
+            if (place?.key && place.key !== pending?.key) api.release("", place.key);
+            place = pending;
+            placeButton();
+            renderList();
+            if (!pending) closeUI();
+          } finally {
+            msg.textContent = old;
+            block.forEach((b) => (b.disabled = false));
+            modal.oncancel = (e) => {
+              e.preventDefault();
+              closeUI();
+            };
+          }
+        }
+        $("ownPC").onclick = () => pick("clear");
+        $("fromDir").onclick = () => pick("folder");
+        $("fromRepo").onclick = () => pick("remote");
+        $("repoCloud").onclick = () => cloudView($("repoAddress").value, $("repoBranch").value);
+        $("useLocation").onclick = async () => {
+          if (pending) {
+            const r = await api.location("select", { key: pending.key, chosen: [...checks] });
+            if (r.error) return tip(r.error);
+            place = r;
+            placeButton();
+          }
+          closeUI();
+          tip(place ? "已连接 · " + place.label + " · 已选 " + place.chosen.length + " 个文件" : "已使用此计算机");
+        };
+      }
+
+      async function cloudView(repo = place?.url || "", branch = place?.branch || "") {
+        const s = await api.cloud("state");
+        if (s.error) return tip(s.error);
+        const p = s.prefs;
+        const f = (id, name, value = "", ph = "") =>
+          `<label class="field">${name}<input id="${id}" value="${esc(value)}" placeholder="${esc(ph)}"></label>`;
+        const records = s.records
+          .map(
+            (r, i) =>
+              `<div class="savedRow"><div class="grow"><b>${esc(r.name)}</b>　${esc(r.date)}<small>${esc(r.state)}</small></div>${r.url ? '<button class="link" data-job="' + i + '">查看</button>' : ""}</div>`,
+          )
+          .join("");
+        show(
+          "云服务",
+          `<div class="routeTabs">${[
+            ["muse", "Muse"],
+            ["dot", "ChatGPT Dot"],
+            ["codex", "Codex Cloud"],
+          ]
+            .map(([id, n]) => `<button class="alt" data-cloud="${id}">${n}</button>`)
+            .join("")}</div>
+    <p class="note" id="cloudNote"></p>
+    <div id="dotOptions">
+      <label class="field">交接方式<select id="dotMethod"><option value="dot">打开 Dot 网页并复制任务</option><option value="mail">生成邮件草稿</option><option value="outlook">经典 Outlook 直接发送</option></select></label>
+      <div id="dotWeb">${f("dotURL", "Dot 对话链接（可选）", p.dot, "https://chatgpt.com/…")}</div>
+      <div id="dotMail">${f("dotAddress", "你的 Dot 专属邮箱", p.email, "你的名字@dotmail.com")}
+      <div id="dotSender">${f("sender", "经典 Outlook 已登录的 ChatGPT 账号邮箱", p.sender)}</div>
+      <p class="small">请在 Dot 资料页的 Email 中核对地址。只有关联的 ChatGPT 邮箱才能发起任务。</p></div>
+    </div>
+    <div id="codexOptions">${f("envID", "Codex Cloud 环境 ID", p.env, "与目标仓库已绑定的环境")}</div>
+    <label class="field">任务内容<textarea id="cloudQ" maxlength="10000" rows="4" placeholder="描述要在云端完成的工作和预期结果"></textarea></label>
+    <div class="two">${f("cloudRepo", "云端仓库（可选）", repo, "https://github.com/用户名/仓库名")}${f("cloudBranch", "分支", branch, "默认分支")}</div>
+    <p class="small">仅交接这里的文字和仓库信息。不会上传本机目录、勾选文件、图片、技能或对话历史。确认服务方已接收且不依赖你的电脑后，才可以关机。需要额外授权时仍可能暂停。</p>
+    <p id="cloudResult" role="status"></p>
+    ${records ? '<div class="between"><b>最近交接</b><button class="link" id="clearCloud">清除本机记录</button></div>' + records : ""}`,
+          '<button id="openProvider" class="link">打开服务</button><button class="btn" id="ship">交接</button>',
+        );
+        $("cloudQ").value = cloudDraft || $("query").value;
+        $("cloudQ").oninput = () => {
+          cloudDraft = $("cloudQ").value;
+        };
+        const method = () => (cloudKind === "dot" ? $("dotMethod").value : cloudKind);
+        const wording = {
+          muse: "发送到 Muse",
+          codex: "提交云端任务",
+          dot: "复制并打开 Dot",
+          mail: "打开邮件草稿",
+          outlook: "通过 Outlook 发送",
+        };
+        function change(k) {
+          cloudKind = k;
+          modal
+            .querySelectorAll("[data-cloud]")
+            .forEach((b) => b.classList.toggle("active", k === b.dataset.cloud));
+          $("dotOptions").hidden = k !== "dot";
+          $("codexOptions").hidden = k !== "codex";
+          $("dotWeb").hidden = method() !== "dot";
+          $("dotMail").hidden = method() === "dot";
+          $("dotSender").hidden = method() !== "outlook";
+          $("cloudNote").textContent =
+            k === "muse"
+              ? "沿用 Edge 登录，单独新建云任务旁聊。请保持 Edge 在前台，直至出现交接结果。不会改动默认续聊和分类旁聊。"
+              : k === "dot"
+                ? "请让 Dot 使用它的云电脑。网页方式需要粘贴并发送，邮件方式需要先开通专属地址。"
+                : "通过本机 Codex 登录提交到云环境。实际执行位置由环境 ID 决定，请核对环境与仓库一致。";
+          $("ship").textContent = wording[method()];
+        }
+        modal.querySelectorAll("[data-cloud]").forEach((b) => (b.onclick = () => change(b.dataset.cloud)));
+        $("dotMethod").onchange = () => change("dot");
+        change(cloudKind);
+        $("openProvider").onclick = async () => {
+          let r = await api.cloud("open", cloudKind);
+          if (r.error) tip(r.error);
+        };
+        modal.querySelectorAll("[data-job]").forEach(
+          (b) =>
+            (b.onclick = async () => {
+              let r = await api.cloud("view", s.records[Number(b.dataset.job)].id);
+              if (r.error) tip(r.error);
+            }),
+        );
+        if ($("clearCloud"))
+          $("clearCloud").onclick = async () => {
+            if (confirm("只删除本机交接记录？云端任务会保留。")) {
+              let r = await api.cloud("clear");
+              if (r.error) return tip(r.error);
+              cloudView($("cloudRepo").value, $("cloudBranch").value);
+            }
+          };
+        $("ship").onclick = async () => {
+          const field = (id) => $(id).value.trim();
+          const data = {
+            kind: method(),
+            q: field("cloudQ"),
+            repo: field("cloudRepo"),
+            branch: field("cloudBranch"),
+            dot: field("dotURL"),
+            sender: field("sender"),
+            email: field("dotAddress"),
+            env: field("envID"),
+          };
+          if (!data.q) return tip("请填写任务。");
+          const dest =
+            data.kind === "outlook"
+              ? data.sender + " → " + data.email
+              : data.kind === "mail"
+                ? data.email
+                : data.kind === "codex"
+                  ? data.env
+                  : data.kind === "dot"
+                    ? data.dot || "ChatGPT Dot"
+                    : "Muse 新旁聊";
+          if (
+            !confirm(
+              wording[data.kind] +
+                "？\n" +
+                dest +
+                "\n" +
+                data.repo +
+                " " +
+                data.branch +
+                "\n\n" +
+                data.q.slice(0, 300) +
+                (data.q.length > 300 ? "…" : "") +
+                "\n\n" +
+                (method() === "dot" ? "将覆盖剪贴板。" : "请确认可向该服务提供任务内容。"),
+            )
+          )
+            return;
+          cloudDraft = data.q;
+          closeUI();
+          lock(true);
+          progress("正在交接云端任务，请勿重复提交…");
+          let result;
+          try {
+            result = await api.cloud("send", data);
+          } catch {
+            result = { error: "未能确认交接结果，请先检查服务方记录。" };
+          } finally {
+            lock(false);
+          }
+          if (!result.error) cloudDraft = "";
+          await cloudView(data.repo, data.branch);
+          if ($("cloudResult")) {
+            $("cloudResult").textContent = result.error || result.status;
+            $("cloudResult").className = result.error ? "red" : "savings";
+            if (!result.error) $("cloudQ").value = "";
+            if (["mail", "outlook"].includes(data.kind)) {
+              $("dotMethod").value = data.kind;
+              change("dot");
+            }
+            $("cloudResult").scrollIntoView({ block: "center" });
+          }
+        };
+      }
+
       const cats = {
           daily: "日常生活",
           ml: "机器学习",
@@ -1013,16 +1710,31 @@
         timer = setTimeout(() => (e.style.display = "none"), 3800);
       }
       function closeUI() {
+        modal.stopTrial?.();
+        modal.stopTrial = null;
         document.body.appendChild($("tip"));
         $("tip").style.display = "none";
         modal.close();
         modal.innerHTML = "";
       }
       const tips = {
+        额度保护:
+          "先勾选自动暂停与恢复，再选择官方额度保护或自定时间与 Token 上限。保存后侧栏绿点表示已开启。休眠唤醒后自动复查，关闭窗口会终止本地等待。",
+        任务位置:
+          "选择此计算机使用普通问答，或指定项目目录、连接仓库后选择文件。用云服务可以把仓库地址发给有访问权限的云端助手。",
+        云服务:
+          "选择服务并输入任务。网页复制和邮件草稿需要你最后确认发送。交接记录只记录服务、时间、交接状态和结果入口，不代表任务已执行完成。",
+        历史对话:
+          "可搜索标题、重命名、继续或删除本机已保存的问答。不会同步删除第三方记录。旧附件和技能需重新添加。",
+        用量与设置:
+          "节约量按同一尺度比较。用其他模型承担的问答量，扣掉对比模型用于分类、识图、协作及阅读协作稿的开销。汉字每字约一个 Token，其他字符每四个约一个。结果仅供参考，账单与额度以服务商为准。",
+        多模型协作: "选择一至两个独立模型。最终回答模型须与协作者不同。每个参与模型都会收到本次内容。",
+        核对图片内容: "支持粘贴截图、拖入图片及附件按钮。核对识别内容后可直接发送，或者补充要求。",
         "Muse 旁聊设置":
           "在 Edge 中打开要继续的旁聊，从地址栏复制完整链接并粘贴到下方。只需绑定一次。输入框旁的选项仅对本次 Muse 提问有效，其他模型不受影响。",
         分流设置:
-          "按行设置类型，按列设置难度。机器学习包括深度学习和模型原理。明确要求写代码或做论文实验时，优先归到代码或论文。跟随默认的格子会随默认模型一起变。分类失败时需要确认。",
+          "在「自定义分类」写识别条件，给各档难度分配模型。点「试分问题」检查结果，再保存。按实际设置试分时，点「停止试分」或按 Esc 可保留草稿并停止，改题或切换页面也会停止。第一次使用可打开「设置教程」跟着操作。",
+        指定本次分类: "仅影响下一次成功发送。选自动判断时按设置估计难度，选具体难度时直接查分配表。",
         模型管理:
           "左侧选服务。豆包和 Muse Code 可以在这里打开官方登录。Muse 网页沿用 Edge 登录，点「打开默认旁聊」可核对目标，无需发送消息。Codex 沿用本机登录，DeepSeek Harness 沿用桌面版服务。云端 API 单独配置。",
         本地模型扩展包:
@@ -1177,6 +1889,10 @@
       function hint() {
         updateThreadTools();
         const manual = $("mode").value;
+        if (categoryPick && !manual) {
+          $("hint").textContent = "本次按「" + topicName(categoryPick.key) + "」分配 · 发送成功后恢复自动分类";
+          return;
+        }
         $("hint").textContent = multi
           ? "单独一行输入 --- 分隔任务，最多 6 项。每项独立发送。"
           : manual
@@ -1187,7 +1903,9 @@
               : "手动模式 · 跳过分类，直接发送给 " + cfg.models[manual].name
             : cfg.default
               ? "分类：" +
-                (cfg.models[cfg.judge]?.name || "本地规则") +
+                (cfg.models[cfg.judge]?.kind === "muse_web"
+                  ? "Muse · 分类专用旁聊"
+                  : cfg.models[cfg.judge]?.name || "本地规则") +
                 "　·　默认回答：" +
                 cfg.models[cfg.default].name +
                 "　·　" +
@@ -1197,20 +1915,9 @@
       function render() {
         let ts = threads[idx],
           empty = !ts.length;
-        $("threads").innerHTML = threads
-          .map(
-            (a, j) =>
-              '<button class="lock ' +
-              (j === idx ? "active" : "") +
-              '" onclick="switchTo(' +
-              j +
-              ')">' +
-              esc(a[0]?.q.slice(0, 36) || "新对话") +
-              "</button>",
-          )
-          .join("");
-        $("title").textContent = ts[0]?.q.slice(0, 42) || "新对话";
-        $("welcome").style.display = empty ? "block" : "none";
+        drawThreads();
+        $("title").textContent = threadTitle(ts);
+        $("welcome").style.display = empty && !ts.job ? "block" : "none";
         const wid = webID(),
           wm = cfg.models[wid];
         updateThreadTools();
@@ -1227,7 +1934,7 @@
         }
         $("greeting").textContent = cfg.default ? "今天想解决什么问题？" : "让谁判断，交给谁回答？";
         $("intro").textContent = cfg.default
-          ? "自动判断类型和难度。论文实验与代码优先，右上角可手动指定模型。"
+          ? "按分类和难度自动分配，也可在左侧自定义分类，或在右上角直接指定模型。"
           : "先选两个角色，之后可以按问题类型和难度分别设置。";
         $("examples").innerHTML = cfg.default
           ? [
@@ -1259,11 +1966,22 @@
               '<div class="turn"><div class="question">' +
               esc(t.q) +
               (t.extra ? '<div class="small">' + esc(t.extra) + "</div>" : "") +
+              (t.readout
+                ? "<details><summary>查看图片文字</summary><div>" + esc(t.readout) + "</div></details>"
+                : "") +
               '</div><div class="meta"><strong>' +
               esc(t.name) +
               "</strong>" +
               esc(t.route) +
-              '</div><div class="reply">' +
+              "</div>" +
+              (t.drafts?.length
+                ? '<details class="drafts"><summary>查看协作过程 · ' +
+                  t.drafts.length +
+                  " 份分析</summary>" +
+                  t.drafts.map((d) => "<h3>" + esc(d.name) + "</h3><div>" + esc(d.text) + "</div>").join("") +
+                  "</details>"
+                : "") +
+              '<div class="reply">' +
               (t.ok ? t.html : '<div class="red">' + esc(t.a) + "</div>") +
               '</div><div class="row small">' +
               (t.handoff
@@ -1272,9 +1990,9 @@
                   ? '<button class="link" onclick="copyMsg(' +
                     i +
                     ')">复制</button>' +
-                    (t.tokens ? esc(t.tokens) + " tokens　" : "") +
+                    (t.usage ? esc(t.usage) + "　" : "") +
                     "带入 " +
-                    t.turns +
+                    (t.turns || 0) +
                     " 轮"
                   : cfg.models[t.id]?.kind === "muse_web"
                     ? '<button title="仅复制原问题，不含附件和历史。请先检查 Edge 中是否已发送，避免重复提问。" class="link lock" onclick="webMuse(' +
@@ -1290,42 +2008,172 @@
               ')">重新编辑</button></div></div>',
           )
           .join("");
+        for (const el of $("turns").querySelectorAll(".reply .formula")) {
+          const raw = el.textContent;
+          try {
+            window.katex.render(raw, el, {
+              output: "mathml",
+              displayMode: el.classList.contains("display"),
+              trust: false,
+              throwOnError: true,
+              maxExpand: 250,
+              maxSize: 12,
+            });
+          } catch {
+            el.textContent = raw;
+          }
+        }
         chips();
-        lock(busy);
+        lock(!!ts.job || !!ts.localBusy, true);
+        drawStatus(ts);
         scrollEnd();
       }
       function scrollEnd() {
         $("feed").scrollTop = $("feed").scrollHeight;
       }
-      function lock(b) {
+      function threadTitle(ts) {
+        return ts.label || (ts[0]?.q || ts.job?.title || ts.form?.q || "新对话").slice(0, 42);
+      }
+      function drawThreads() {
+        $("threads").innerHTML = threads
+          .map((t, i) => {
+            const state = t.job?.ask
+              ? "等待核对"
+              : t.job
+                ? "处理中"
+                : t.notice
+                  ? "需要处理"
+                  : t.unread
+                    ? "已回复"
+                    : "";
+            return (
+              '<button class="lock ' +
+              (t === focused ? "active" : "") +
+              '" onclick="switchTo(' +
+              i +
+              ')" title="' +
+              esc(threadTitle(t)) +
+              '"><span class="subject">' +
+              esc(threadTitle(t)) +
+              "</span>" +
+              (state
+                ? '<span class="state ' + (t.job?.ask || t.notice ? "attention" : "") + '">' + state + "</span>"
+                : "") +
+              "</button>"
+            );
+          })
+          .join("");
+      }
+      function drawStatus(ts) {
+        if (ts !== focused) return;
+        const box = $("busy"),
+          job = ts.job;
+        if (!job && ts.localBusy) return;
+        box.style.display = job || ts.notice ? "block" : "none";
+        if (!job) {
+          box.innerHTML = ts.notice
+            ? '<span class="red">' +
+              esc(ts.notice) +
+              '</span><button class="link" onclick="focused.notice=null;drawStatus(focused);drawThreads()">知道了</button>'
+            : "";
+        } else if (job.ask) {
+          box.innerHTML =
+            esc(job.status) +
+            '<button class="btn" id="reviewTask">核对并发送</button><button class="link" id="skipTask">取消</button>';
+          $("reviewTask").onclick = job.ask.open;
+          $("skipTask").onclick = job.ask.cancel;
+        } else box.innerHTML = '<span class="spin"></span>' + esc(job.status);
+      }
+      function lock(b, redraw = false) {
+        if (!redraw) focused.localBusy = b;
         busy = b;
-        document.querySelectorAll(".lock").forEach((e) => (e.disabled = b));
+        $("paused").hidden = true;
+        monitorQuota();
+        document.querySelectorAll(".lock").forEach((e) => {
+          e.disabled = b && (!focused.job || !!e.closest("main") || e.getAttribute("onclick") === "skills()");
+        });
         $("busy").style.display = b ? "block" : "none";
       }
-      function switchTo(j) {
-        if (busy) return;
-        idx = j;
-        selected = threads[j].skills || [];
-        file = null;
-        $("query").value = "";
-        $("mode").value = "";
-        multi = false;
+      function snapshot() {
+        return {
+          q: $("query").value,
+          mode: $("mode").value,
+          place,
+          team: [...team],
+          categoryPick,
+          selected: [...selected],
+          file,
+          multi,
+        };
+      }
+      function restore(ts) {
+        const form = ts.form || {};
+        place = form.place || null;
+        placeButton();
+        team = form.team || [];
+        categoryPick = form.categoryPick || null;
+        if (categoryPick && !topicName(categoryPick.key)) categoryPick = null;
+        selected = form.selected || ts.skills || [];
+        file = form.file || null;
+        multi = !!form.multi;
+        $("query").value = form.q || "";
+        $("query").oninput();
+        $("mode").value = cfg.models[form.mode]?.ready ? form.mode : "";
+        ts.unread = false;
         hint();
         render();
       }
+      function switchTo(j) {
+        if (focused.localBusy || !threads[j]) return;
+        if (threads.includes(focused) && !focused.job) focused.form = snapshot();
+        idx = j;
+        focused = threads[j];
+        restore(focused);
+      }
       function newchat() {
-        if (busy) return;
-        if (threads[0].length) threads.unshift([]);
+        if (focused.localBusy) return;
+        threads.unshift([]);
         switchTo(0);
       }
-      function clearChat() {
+      function requestReview(ts, d, q, why) {
+        return new Promise((resolve) => {
+          const job = ts.job;
+          job.status = why;
+          function finish(id) {
+            job.ask = null;
+            drawThreads();
+            drawStatus(ts);
+            resolve(id);
+          }
+          job.ask = {
+            cancel: () => finish(""),
+            open: async () => {
+              if (ts !== focused || modal.open) return;
+              finish(await approve(d, q));
+            },
+          };
+          drawThreads();
+          drawStatus(ts);
+          if (cfg.confirm && focused === ts && !modal.open) job.ask.open();
+        });
+      }
+      async function clearChat() {
         if (busy) return;
-        if (threads[idx].length && !confirm("删除本次对话？")) return;
+        if (threads[idx].length && !confirm("确认删除本次对话及其本机记录？")) return;
+        if (threads[idx].key) {
+          const r = await api.history("delete", threads[idx].key);
+          if (r.error) return tip(r.error);
+        }
+        api.release(file?.handle || "", place?.key || "");
         threads.splice(idx, 1);
         if (!threads.length) threads = [[]];
         switchTo(0);
       }
       function exampleLabel(t) {
+        if (categoryPick) return topicName(categoryPick.key);
+        if ($("mode").value) return cfg.models[$("mode").value]?.name || "";
+        if (cfg.categories?.some((x) => x.enabled) || cfg.disabledBase?.length || cfg.extras.length)
+          return "自动分流";
         const row = cfg.routes[t].map((x) => x || cfg.default);
         return row.every((x) => x === row[0]) && cfg.models[row[0]] ? cfg.models[row[0]].name : cats[t];
       }
@@ -1343,7 +2191,9 @@
         $("query").focus();
       }
       function reuse(i) {
-        $("query").value = threads[idx][i].q;
+        const t = threads[idx][i];
+        $("query").value = t.q + (t.readout ? "\n\n图片转写\n" + t.readout : "");
+        $("query").oninput();
         $("query").focus();
         tip("已填入问题。请检查附件和技能。");
       }
@@ -1352,23 +2202,32 @@
         tip(r.error || "已复制");
       }
       function splitMode() {
+        if (categoryPick) return tip("请先取消本次指定分类，再开启分任务。");
+        if (team.length) return tip("请先关闭协作。");
         if (file) return tip("分任务时请先移除附件。");
         multi = !multi;
         chips();
         hint();
       }
       function chips() {
+        topicButton();
         threads[idx].skills = [...selected];
+        $("teamline").textContent = team.length
+          ? "本次协作 · " + team.map((id) => cfg.models[id]?.name || "待配置").join("、")
+          : "";
+        $("teamButton").textContent = team.length ? "协作中" : "协作";
         $("multi").classList.toggle("active", multi);
-        $("query").placeholder = multi ? "第一项任务\n---\n第二项任务" : "输入问题，或添加论文、代码文件…";
+        $("query").placeholder = multi ? "第一项任务\n---\n第二项任务" : "输入问题、粘贴截图，或拖入图片…";
         $("chips").innerHTML =
-          (file
-            ? '<button class="chip lock" onclick="file=null;chips()">' +
-              esc(file.name) +
-              " · " +
-              file.size +
-              " 字符 ×</button>"
-            : "") +
+          (file?.image
+            ? '<button class="chip lock" onclick="reviewImage()">核对图片 · ' + esc(file.name) + "</button>"
+            : file
+              ? '<button class="chip lock" onclick="api.release(file?.handle||\x27\x27);file=null;chips()">' +
+                esc(file.name) +
+                " · " +
+                file.size +
+                " 字符 ×</button>"
+              : "") +
           selected
             .map(
               (s, j) =>
@@ -1384,9 +2243,13 @@
       }
       async function attach() {
         if (multi) return tip("请先关闭分任务。");
+        const origin = focused;
         let r = await api.attach();
+        if (origin !== focused || busy) return;
         if (r.error) return tip(r.error);
+        if (r.source) return picture(r.name, r.source);
         if (r.name) {
+          if (file?.handle) api.release(file.handle);
           file = r;
           chips();
         }
@@ -1396,7 +2259,9 @@
         scrollEnd();
       }
       function details(d) {
-        return [cats[d.cat], levels[d.level], d.why, "分类来源：" + d.source].filter(Boolean).join(" · ");
+        return [routeLabel(d), levels[d.level], d.followDefault ? "跟随默认" : "", d.why, "分类来源：" + d.source]
+          .filter(Boolean)
+          .join(" · ");
       }
       function approve(d, q) {
         return new Promise((resolve) => {
@@ -1409,19 +2274,43 @@
               '</h3><p class="note">预计发送 ' +
               d.size +
               " 字符，另计可带入的同模型历史。" +
+              (place
+                ? " 任务位置 · " +
+                  esc(place.label) +
+                  "。选定文件 " +
+                  esc(place.chosen.map((i) => place.files[i]).join("、") || "无") +
+                  "。本机 Codex 可只读访问项目，其他模型仅收到勾选内容。"
+                : "") +
               (d.failed ? "分类模型未返回有效结果，已用本地规则估计，请核对。" : "") +
+              (team.length
+                ? '</p><p class="note">协作者将各自收到本次问题、所选技能和附件文字。' +
+                  esc(team.map((id) => cfg.models[id].name).join("、")) +
+                  " 提供分析后，由下方模型汇总。"
+                : "") +
               '</p><select id="chosen">' +
-              opts(d.id) +
+              (team.length
+                ? opt("", "请选择汇总模型", "") +
+                  Object.entries(cfg.models)
+                    .filter(([k, m]) => m.ready && unattended(m) && !team.includes(k))
+                    .map(([k, m]) => opt(k, m.name, d.id))
+                    .join("")
+                : opts(d.id)) +
               '</select><p class="note" id="confirmThread" hidden></p>',
             '<button id="cancel">取消</button><button class="btn" id="go">确认发送</button>',
           );
           const preview = () => {
-            const i = $("chosen").value, m = cfg.models[i], note = $("confirmThread");
+            const i = $("chosen").value,
+              m = cfg.models[i],
+              note = $("confirmThread");
             note.hidden = m?.kind !== "muse_web";
             if (note.hidden) return;
-            const chat = currentChoice(i) === "continue" ? "继续「" + (m.threadLabel || "待绑定旁聊") + "」" : "新建独立旁聊";
-            note.textContent = "Muse 将" + chat + (m.webAuto ? "，自动发送并取回回答。" : "，请在网页粘贴后发送。");
+            const chat =
+              currentChoice(i) === "continue" ? "继续「" + (m.threadLabel || "待绑定旁聊") + "」" : "新建独立旁聊";
+            note.textContent =
+              "Muse 将" + chat + (m.webAuto ? "，自动发送并取回回答。" : "，请在网页粘贴后发送。");
           };
+          if (team.length && !team.includes(d.id) && cfg.models[d.id].ready && unattended(cfg.models[d.id]))
+            $("chosen").value = d.id;
           $("chosen").onchange = preview;
           preview();
           let done = false;
@@ -1440,15 +2329,47 @@
           $("cancel").onclick = () => end("");
           $("go").onclick = () => {
             let id = $("chosen").value;
+            if (!id) return tip("请选择一位与协作者不同的汇总模型。");
+            if (place && !place.chosen.length && cfg.models[id]?.kind !== "codex")
+              return tip("请改选本机 Codex，或取消后在任务位置勾选文件。");
             if (!cfg.models[id].ready) return tip("该模型尚未配置，请先到模型管理填写信息。");
             end(id);
           };
         });
       }
+      async function answerWithStatus(report, token, ...args) {
+        let done = false,
+          previous = "",
+          checking = false;
+        const timer = setInterval(async () => {
+          if (checking) return;
+          checking = true;
+          try {
+            const current = await api.stage(token);
+            if (!done && current && previous !== current) {
+              report(current);
+              previous = current;
+            }
+          } catch {
+          } finally {
+            checking = false;
+          }
+        }, 1100);
+        try {
+          return await api.answer(token, ...args);
+        } finally {
+          done = true;
+          clearInterval(timer);
+        }
+      }
       async function send() {
         let q = $("query").value.trim(),
           manual = $("mode").value;
-        if (!q || busy) return;
+        if (busy) return;
+        if (file?.image && !file.confirmed) return reviewImage();
+        if (!q && file?.image) q = "请根据图片内容解答其中的问题，并给出必要步骤。";
+        if (!q) return;
+        if (manual && team.includes(manual)) return tip("指定的回答模型已参与分析，请换一个回答模型。");
         if (!manual && !cfg.default) {
           if ($("firstJudge") && $("firstJudge").value !== "unset" && $("firstAnswer").value) {
             await startNow();
@@ -1473,40 +2394,90 @@
           )
         )
           return;
-        let ts = threads[idx],
-          count = 0;
-        lock(true);
+        const ts = focused;
+        ts.form = snapshot();
+        ts.notice = "";
+        ts.job = { title: q, status: "正在准备", owner: "" };
+        render();
+        await runChat(ts, parts, manual, ts.form, cfg);
+      }
+      async function runChat(ts, parts, manual, form, cfg) {
+        const { team, categoryPick, place, file, selected, multi } = form;
+        let count = 0;
+        const progress = (msg) => {
+          ts.job.status = msg;
+          drawStatus(ts);
+        };
+        const tip = (msg) => {
+          ts.notice = msg;
+        };
+
         try {
           for (let part of parts) {
-            progress((manual ? "准备发送" : "正在判断问题类型和难度") + " · " + (count + 1) + " / " + parts.length);
+            ts.job.owner = "route-" + Date.now() + "-" + Math.random();
+            progress(
+              (manual
+                ? "准备发送"
+                : categoryPick
+                  ? "正在按指定分类选择模型"
+                  : cfg.models[cfg.judge]?.kind === "muse_web"
+                    ? "正在分流，如需 Muse 分类请保持 Edge 在前台"
+                    : "正在判断问题类型和难度") +
+                " · " +
+                (count + 1) +
+                " / " +
+                parts.length,
+            );
             let d = await api.prepare(
               part,
               manual,
               selected.map((s) => s.id),
-              !!file,
+              file?.handle || !!file,
               multi ? "" : ts.at(-1)?.cat || "",
+              file?.image ? file.text : null,
+              place?.key || "",
+              categoryPick,
+              ts.job.owner,
             );
             if (d.error) {
               tip(d.error);
               break;
             }
-            let id =
-              (!manual && cfg.confirm) ||
-              d.failed ||
-              !d.ready ||
-              (cfg.models[d.id]?.kind === "muse_web" && (file || selected.length))
-                ? await approve(d, part)
-                : d.id;
+            ts.job.owner = d.token;
+            const ordinary = !place && !team.length && !file && !selected.length;
+            const safeAuto = ordinary && !manual && !cfg.confirm && cfg.autoRecover !== false;
+            const backup = cfg.models[cfg.backup];
+            const substitute = !d.ready && safeAuto && backup?.ready && unattended(backup);
+            let id = substitute ? cfg.backup : d.id;
+            const reason = place
+              ? "请核对项目范围"
+              : team.length
+                ? "请核对协作模型"
+                : !manual && cfg.confirm
+                  ? "请核对回答模型"
+                  : !d.ready && !substitute
+                    ? "目标模型未就绪，请改选"
+                    : d.failed && !safeAuto
+                      ? "分类异常，请核对回答模型"
+                      : cfg.models[d.id]?.kind === "muse_web" && (file || selected.length)
+                        ? "请核对发往 Muse 的材料"
+                        : "";
+            if (reason) id = await requestReview(ts, d, part, reason);
             if (!id) {
               await api.discard(d.token);
               break;
             }
+            if (team.includes(id)) {
+              await api.discard(d.token);
+              tip("汇总模型与协作者重复，请改选其中一个。");
+              break;
+            }
             let m = cfg.models[id];
-            const chosen = m.kind === "muse_web" ? currentChoice(id) : "";
+            const chosen = m.kind === "muse_web" ? ts.museOnce?.[id] || m.threadMode || "new" : "";
             const target = chosen === "continue" ? "续聊「" + (m.threadLabel || "原旁聊") + "」" : "新建旁聊";
             if (chosen === "continue" && !m.threadBound) {
               await api.discard(d.token);
-              museSettings(id, "continue");
+              tip("请先在 Muse 旁聊设置中绑定原旁聊，或选择新建旁聊。");
               break;
             }
             if (m.kind === "muse_web" && !m.webAuto && parts.length > 1) {
@@ -1515,13 +2486,16 @@
               break;
             }
             progress(
-              m.kind === "muse_web"
-                ? m.webAuto
-                  ? "Muse · " + target + "，请保留 Edge 标签页在前台…"
-                  : "正在打开 Muse 网页 · " + target
-                : m.name + " 正在回答 · " + (count + 1) + " / " + parts.length,
+              team.length
+                ? "正在协作 · " + team.map((k) => cfg.models[k].name).join("、") + " 分析后由 " + m.name + " 汇总"
+                : m.kind === "muse_web"
+                  ? m.webAuto
+                    ? "Muse · " + target + "，请保留 Edge 标签页在前台…"
+                    : "正在打开 Muse 网页 · " + target
+                  : m.name + " 正在回答 · " + (count + 1) + " / " + parts.length,
             );
-            let r = await api.answer(
+            let r = await answerWithStatus(
+              progress,
               d.token,
               multi
                 ? []
@@ -1532,39 +2506,77 @@
                     a: t.a.slice(0, 5000),
                     connection: t.connection,
                     isolated: t.isolated,
+                    place: t.place || "",
                   })),
               id === d.id ? "" : id,
               chosen,
+              team,
+              !manual && id === d.id,
             );
-            if (chosen && !r.error && ts.museOnce) delete ts.museOnce[id];
+            if (chosen && !r.error && !r.fallback && ts.museOnce) delete ts.museOnce[id];
+            if (r.actual) {
+              id = r.actual;
+              m = cfg.models[id];
+            }
             ts.push({
               q: part,
+              place: place?.key || "",
+              private: cfg.history === false,
+              readout: file?.image ? file.text : "",
               ...r,
               a: r.error || r.a,
               ok: !r.error,
               id,
               name: m.name,
-              museChoice: chosen,
-              route: (id === d.id ? "" : "本次改选 · ") + details(d) + (chosen ? " · " + target : ""),
-              extra: [file?.name, ...selected.map((s) => s.name)].filter(Boolean).join(" · "),
+              museChoice: r.fallback ? "new" : chosen,
+              route:
+                (r.fallback
+                  ? r.fallback + " 失败 · 备用接替 · "
+                  : id === d.id
+                    ? ""
+                    : substitute
+                      ? "目标未就绪 · 备用接替 · "
+                      : "本次改选 · ") +
+                details(d) +
+                (chosen && !r.fallback ? " · " + target : ""),
+              extra: [place?.label, file?.name, ...selected.map((s) => s.name)].filter(Boolean).join(" · "),
               cat: d.cat,
-              isolated: multi,
+              isolated: multi || !!ts.at(-1)?.private,
             });
-            render();
-            if (r.error) break;
+            if (!r.error) {
+              form.team = [];
+              form.categoryPick = null;
+            }
+            if (ts === focused) render();
+            try {
+              await saveThread(ts);
+            } catch {
+              tip("历史保存失败，回答保留在当前对话。");
+            }
+            if (r.error) {
+              tip(r.error);
+              break;
+            }
             count++;
           }
         } catch (e) {
           tip("调用中断，请检查服务状态。");
         } finally {
           if (count) {
-            $("query").style.height = "";
-            $("query").value = parts.slice(count).join("\n---\n");
-            if (count === parts.length) file = null;
+            form.q = parts.slice(count).join("\n---\n");
+            if (count === parts.length) {
+              if (form.file?.handle) api.release(form.file.handle);
+              form.file = null;
+            }
           }
-          lock(false);
-          render();
-          $("query").focus();
+          ts.job = null;
+          if (ts === focused) {
+            restore(ts);
+            if (!modal.open) $("query").focus();
+          } else {
+            ts.unread = !!count;
+            drawThreads();
+          }
         }
       }
 
@@ -1585,7 +2597,7 @@
         try {
           c = await api.rules({
             routes: cfg.routes,
-            extras: [],
+            extras: cfg.extras,
             context: 2,
             judge,
             default: answer,
@@ -1600,77 +2612,19 @@
         update();
         tip("设置已保存。左下角「分流设置」可为不同任务指定模型。");
       }
-      function rules() {
-        let c = cfg;
-        let grid =
-          '<div class="matrix"><b>问题类型</b>' +
-          levels
-            .slice(1)
-            .map((x) => "<b>" + x + "</b>")
-            .join("");
-        for (let k in cats)
-          grid +=
-            "<span>" +
-            cats[k] +
-            "</span>" +
-            c.routes[k].map((v, j) => '<select id="' + k + j + '">' + opts(v, "跟随默认") + "</select>").join("");
-        show(
-          "分流设置",
-          '<div class="two"><label class="field">第一步 · 判断类型与难度<select id="judge">' +
-            judgeOpts() +
-            '</select></label><label class="field">第二步 · 默认回答模型<select id="fallback">' +
-            opts(c.default, "请选择回答模型", true) +
-            '</select></label></div><p class="note">选用模型分类时，每项任务额外调用一次。仅提供问题前 1,600 字符、文件名、技能名及上轮类型。手动指定时跳过分类。</p>' +
-            grid +
-            '</div><div class="between"><h3>优先关键词</h3><button class="link" onclick="addRule()">＋ 添加规则</button></div><div class="small">按顺序匹配，逗号分隔。命中后跳过分类。</div><div id="custom"></div><br><div class="between"><label><input id="confirm" type="checkbox"' +
-            checked(c.confirm) +
-            '> 发送给回答模型前确认</label><label>连续使用同一模型时带入 <select style="width:105px" id="context">' +
-            [0, 1, 2, 4].map((n) => opt(n, n + " 轮", c.context)).join("") +
-            "</select></label></div>",
-          '<button class="link" onclick="models()">管理模型与密钥</button><button class="btn" onclick="saveRules()">保存设置</button>',
-        );
-        for (let rule of c.extras) addRule(rule);
-      }
-      function addRule(v = {}) {
-        $("custom").insertAdjacentHTML(
-          "beforeend",
-          '<div class="row rule"><input placeholder="如 翻译，英译中" value="' +
-            esc(v.words) +
-            '"><select>' +
-            opts(v.id, "选择模型") +
-            '</select><button onclick="this.parentNode.remove()">' +
-            icon("x") +
-            "</button></div>",
-        );
-      }
-      async function saveRules() {
-        let routes = {};
-        for (let k in cats) routes[k] = [0, 1, 2].map((i) => $(k + i).value);
-        let extras = Array.from(document.querySelectorAll(".rule")).map((e) => ({
-          id: e.querySelector("select").value,
-          words: e.querySelector("input").value.trim(),
-        }));
-        if (extras.some((a) => !a.id || !a.words)) return tip("请补全关键词规则或删除空行。");
-        let c = await api.rules({
-          routes,
-          extras,
-          judge: $("judge").value,
-          default: $("fallback").value,
-          confirm: $("confirm").checked,
-          context: Number($("context").value),
-        });
-        if (c.error) return tip(c.error);
-        cfg = c;
-        closeUI();
-        $("mode").value = "";
-        update();
-        tip("已保存，当前使用自动分流。");
-      }
       function helpUI() {
         let items = [
           [
+            "并行对话与自动分流",
+            "发送后点左侧「新对话」或切到其他对话继续提问。左侧标出处理中、等待核对和已回复。每段对话保留自己的草稿和附件，同一对话按顺序问答。Muse 网页与受保护的同一份预算需要排队。分配表可设置是否每次确认，以及普通问题分类失败后是否自动继续。",
+          ],
+          [
             "第一次使用",
-            "在「模型管理」选择本机客户端或配置 API。Muse 网页沿用 Edge 的登录。豆包和 Muse Code 使用独立官方登录，DeepSeek Harness 和 Codex 使用本机配置。回到首页选择分类方式和默认回答模型，点「保存并开始」。窗口关闭后保留配置，本次聊天不会保存。",
+            "在「模型管理」选择本机客户端或配置 API。Muse 网页沿用 Edge 的登录。豆包和 Muse Code 使用独立官方登录，DeepSeek Harness 和 Codex 使用本机配置。回到首页选择分类方式和默认回答模型，点「保存并开始」。窗口关闭后保留配置，可在历史对话继续已保存的问答。",
+          ],
+          [
+            "按自己的标准分类",
+            "打开左侧「自定义分类」，可以自己新建，或点示例载入。填写匹配词、排除词和说明，为三个难度选好模型，再用「试分问题」验证，最后保存。点下面的「自定义分类教程」可跟着实例做一遍。输入框旁的「指定分类」只用于下一次提问。",
           ],
           [
             "按类型和难度分配",
@@ -1678,7 +2632,7 @@
           ],
           [
             "减少调用次数",
-            "机器学习和深度学习概念归入机器学习，写代码和论文实验优先归入对应任务。通常每项任务调用一次分类模型、一次回答模型。右上角手动指定、命中优先关键词，或选择仅用本地规则，都可跳过模型分类。分类异常时显示规则估计，并要求确认。回答失败不会切换服务重试。失败任务会留在输入框内。",
+            "内置分类中，机器学习和深度学习概念归入机器学习，写代码和论文实验优先归入对应任务。自定义分类的匹配词命中且三档使用同一模型时，无需请求分类模型。通常每项任务调用一次分类模型、一次回答模型。右上角手动指定、命中优先关键词，或选择仅用本地规则，都可跳过模型分类。自动分流时，普通文字题可在分类异常后按本地规则继续。可在分配表关闭自动接替。项目、协作和需要核对的材料会在对应对话等待处理。可在「用量与设置」指定失败后的备用模型，自动分流最多切换一次。失败任务会留在输入框内。",
           ],
           [
             "输入与多任务",
@@ -1686,7 +2640,23 @@
           ],
           [
             "附件与 Skill",
-            "支持文本、代码、DOCX 和有文字层的 PDF。每次附一个文件，最多 20 MB、80 页 PDF 和 60,000 字符。仅提取文字，发送前请检查保密要求。技能库可搜索、多选、预览和添加 SKILL.md，仅在当前对话生效。需要额外脚本、插件或工具的步骤未必能运行。",
+            "支持图片、文本、代码、DOCX 和有文字层的 PDF。每次附一个文件，最多 20 MB、80 页 PDF 和 60,000 字符。仅提取文字，发送前请检查保密要求。技能库可搜索、多选、预览和添加 SKILL.md，仅在当前对话生效。需要额外脚本、插件或工具的步骤未必能运行。",
+          ],
+          [
+            "只发一张截图",
+            "在「用量与设置」选择支持识图的本地 Ollama 模型。按 Ctrl + V 粘贴截图、拖入图片或点「附件 / 图片」。核对后点「使用这些文字」，主输入框留空也能发送。分类器和回答模型看到的是核对后的文字。图形、手写字和公式可能识别不准，请先修正。",
+          ],
+          [
+            "用量和节约量",
+            "左侧「用量与设置」按模型和用途列出请求。优先记录服务返回的 Token，其余按文本估算。选择对比模型并保存，即可估算相对都由它回答时减少的用量。清空统计不会删除历史。",
+          ],
+          [
+            "找回以前的问题",
+            "点「历史对话」按标题搜索，点标题继续提问，也可改名或删除。历史默认在本机加密保存，包括图片文字和协作稿。可在「用量与设置」关闭后续记录。删除本机对话不影响服务商的记录。",
+          ],
+          [
+            "让几个模型一起回答",
+            "点右上角「协作」，挑选一个分析模型，也可加一位独立复核者。发送前确认汇总模型。每位协作者都能读到本题、附件文字和技能，汇总模型还会收到分析稿。可在回答上方展开分析。协作只用于下一次成功的提问。",
           ],
           [
             "本地扩展包",
@@ -1698,7 +2668,7 @@
           ],
           [
             "数据发往哪里",
-            "分类模型只接收问题前 1,600 字符、文件名、Skill 名称和上轮类别。回答模型接收问题、选定技能正文和附件文字。切换模型或修改连接后不再传递旧历史。仅带入同一模型的连续对话，每轮最多 3,000 字符问题与 5,000 字符回答。附件和技能原文不会作为历史重复附加。",
+            "分类模型可收到问题前 1,600 字符、文件名、Skill 名称、上轮类别，以及参与语义判断的分类名称、说明和示例。回答模型接收问题、选定技能正文和附件文字。切换模型或修改连接后不再传递旧历史。仅带入同一模型的连续对话，每轮最多 3,000 字符问题与 5,000 字符回答。附件和技能原文不会作为历史重复附加。",
           ],
           [
             "连接问题",
@@ -1710,7 +2680,7 @@
           items
             .map(([title, text]) => '<div class="guidebox"><h3>' + title + "</h3><p>" + text + "</p></div>")
             .join(""),
-          '<span class="small">知舟 MindFerry · 0.1.1 旁聊版</span><button class="btn" onclick="closeUI()">知道了</button>',
+          '<span class="small">知舟 MindFerry · 0.4.2</span><button class="link" onclick="rules(3)">自定义分类教程</button><button class="btn" onclick="closeUI()">知道了</button>',
         );
       }
       function extensions() {
@@ -1976,6 +2946,327 @@
         d.onclose = () => d.remove();
         d.showModal();
       }
+
+      let team = [],
+        archive = [];
+      const numbers = (n) => n.toLocaleString("zh-CN");
+      const emptyMsg = (text) => '<p class="note">' + esc(text) + "</p>";
+      const choose = (id, cur, label, filter = () => true) =>
+        '<label class="field">' +
+        label +
+        '<select id="' +
+        id +
+        '">' +
+        opt("", "不启用", cur) +
+        Object.entries(cfg.models)
+          .filter(([k, m]) => m.ready && filter(m))
+          .map(([k, m]) => opt(k, m.name, cur))
+          .join("") +
+        "</select></label>";
+      const unattended = (m) => m.kind !== "muse_web" || m.webAuto;
+      async function dashboard() {
+        const result = await api.usage();
+        if (result.error) return tip(result.error);
+        let total = 0,
+          real = 0,
+          est = 0,
+          lines = "";
+        const { other, overhead, net: saved } = result.savings;
+        for (const [id, parts] of Object.entries(result.rows)) {
+          for (const [role, r] of Object.entries(parts)) {
+            total += r.calls;
+            real += r.actual;
+            est += r.estimated;
+            lines +=
+              "<tr><td>" +
+              esc(r.name) +
+              "</td><td>" +
+              esc(role) +
+              "</td><td>" +
+              r.calls +
+              "</td><td>" +
+              r.failed +
+              "</td><td>" +
+              numbers(r.actual) +
+              "</td><td>" +
+              numbers(r.estimated) +
+              "</td></tr>";
+          }
+        }
+        let ref = cfg.models[cfg.reference]?.name;
+        show(
+          "用量与设置",
+          '<div class="counters">' +
+            [
+              ["调用次数", total],
+              ["实报 Token", real],
+              ["估算 Token", est],
+            ]
+              .map(([k, v]) => "<div>" + k + "<b>" + numbers(v) + "</b></div>")
+              .join("") +
+            "</div>" +
+            (ref
+              ? '<div class="savings"><span>' +
+                esc(ref) +
+                " · 预计" +
+                (saved < 0 ? "多用" : "节约") +
+                "</span><strong>" +
+                numbers(Math.abs(saved)) +
+                " Token</strong><small>其他模型分担 " +
+                numbers(other) +
+                "　·　额外开销 " +
+                numbers(overhead) +
+                "　·　按文本估算</small></div>"
+              : "") +
+            '<div style="max-height:180px;overflow:auto"><table class="meter"><thead><tr><th>模型</th><th>用途</th><th>次数</th><th>失败</th><th>实报</th><th>估算</th></tr></thead><tbody>' +
+            lines +
+            "</tbody></table></div>" +
+            emptyMsg(
+              result.warning ||
+                "只统计启用后的知舟调用。未返回用量时按文本估算，不含图片编码、隐藏推理和网页上下文。失败仅记次数。",
+            ) +
+            '<div class="two">' +
+            choose("reference", cfg.reference, "节约量对比模型") +
+            choose("backup", cfg.backup, "失败后自动切换至", unattended) +
+            "</div>" +
+            emptyMsg(
+              "自动分流的回答失败时，备用模型接收本题、附件文字、技能和协作稿，不带历史。手动指定、确认时改选、Muse 发送状态不明时不切换。",
+            ) +
+            '<div class="two">' +
+            choose("vision", cfg.vision, "本地识图模型", (m) => m.kind === "ollama") +
+            '<label><input type="checkbox" id="remember"' +
+            checked(cfg.history !== false) +
+            "> 加密保存对话文字</label></div>" +
+            emptyMsg(
+              "请选择支持图片的本地模型。识别文字会用于分类与回答。历史含核对后的图片文字和协作稿，不含原图。关闭保存后保留已有记录。",
+            ),
+          '<button class="link" id="resetStats">清空统计</button><button class="btn" id="applyPrefs">保存设置</button>',
+        );
+        $("resetStats").onclick = async () => {
+          if (confirm("只清空本机用量统计？")) {
+            let r = await api.usage(true);
+            if (r.error) return tip(r.error);
+            dashboard();
+          }
+        };
+        $("applyPrefs").onclick = async () => {
+          let r = await api.options(
+            $("vision").value,
+            $("backup").value,
+            $("reference").value,
+            $("remember").checked,
+          );
+          if (r.error) return tip(r.error);
+          cfg = r;
+          closeUI();
+          update();
+          tip("设置已保存");
+        };
+      }
+      async function saveThread(ts) {
+        if (!ts.length || cfg.history === false) return;
+        let r = await api.history(
+          "save",
+          ts.key || "",
+          ts.filter((t) => !t.private).map(({ html, ...rest }) => rest),
+        );
+        if (r.error) return tip("对话未保存。" + r.error);
+        ts.key = r.key;
+        ts.label = r.title;
+      }
+      async function historyView() {
+        archive = await api.history("list");
+        if (archive.error) return tip(archive.error);
+        show(
+          "历史对话",
+          '<input type="search" id="searchHistory" aria-label="搜索历史标题" placeholder="搜索对话标题"><div id="savedRows"></div>',
+          '<span class="small">' +
+            archive.length +
+            ' 条 · Windows 本机加密</span><button class="btn" onclick="closeUI()">完成</button>',
+        );
+        $("searchHistory").oninput = historyRows;
+        historyRows();
+      }
+      function historyRows() {
+        const term = $("searchHistory").value.trim().toLowerCase();
+        $("savedRows").innerHTML =
+          archive
+            .map((r, i) =>
+              r.title.toLowerCase().includes(term)
+                ? '<div class="savedRow"><button class="grow" onclick="savedAction(' +
+                  i +
+                  ',0)">' +
+                  esc(r.title) +
+                  "<small>" +
+                  esc(r.date.replace("T", " ")) +
+                  '</small></button><button class="link" onclick="savedAction(' +
+                  i +
+                  ',1)">改名</button><button onclick="savedAction(' +
+                  i +
+                  ',2)">删除</button></div>'
+                : "",
+            )
+            .join("") || emptyMsg("没有匹配的对话。");
+      }
+      async function savedAction(i, op) {
+        const r = archive[i],
+          j = threads.findIndex((t) => t.key === r.key);
+        if (op === 0) {
+          if (j >= 0) {
+            closeUI();
+            if (j !== idx) switchTo(j);
+            return;
+          }
+          const data = await api.history("open", r.key);
+          if (data.error) return tip(data.error);
+          let ts = data.turns;
+          ts.key = r.key;
+          ts.label = r.title;
+          threads.unshift(ts);
+          closeUI();
+          switchTo(0);
+          return;
+        }
+        if (j >= 0 && threads[j].job) return tip("这段对话正在处理，请在完成后再修改。");
+        if (op === 1) {
+          $("savedRows").innerHTML =
+            '<label class="field">对话名称<input id="renamed" maxlength="64" value="' +
+            esc(r.title) +
+            '"></label><button id="commitName" class="btn">保存名称</button>';
+          $("commitName").onclick = async () => {
+            const a = await api.history("rename", r.key, $("renamed").value);
+            if (a.error) return tip(a.error);
+            if (j >= 0) threads[j].label = a.title;
+            render();
+            historyView();
+          };
+          return;
+        }
+        if (!confirm("从本机删除这条记录？已打开的同一对话也会关闭。")) return;
+        const a = await api.history("delete", r.key);
+        if (a.error) return tip(a.error);
+        if (j >= 0) {
+          threads.splice(j, 1);
+          if (!threads.length) threads.push([]);
+          if (j === idx) switchTo(0);
+          else {
+            if (j < idx) idx--;
+            render();
+          }
+        }
+        historyView();
+      }
+      function collaborate() {
+        show(
+          "多模型协作",
+          emptyMsg(
+            "下次提问时，分析模型和可选的复核模型各自读取任务，最终回答模型核验并汇总。会额外消耗各模型额度。",
+          ) +
+            '<div class="two">' +
+            choose("expert", team[0], "分析模型", unattended) +
+            choose("critic", team[1], "复核模型（可选）", unattended) +
+            "</div>" +
+            emptyMsg(
+              "最终回答模型按现有分流规则确定，发送前可以改选。选择的模型会收到本题、附件文字及技能。Muse 作为协作者时使用新旁聊。",
+            ),
+          '<button class="link" id="solo">关闭协作</button><button class="btn" id="join">用于下一次提问</button>',
+        );
+        $("solo").onclick = () => {
+          team = [];
+          closeUI();
+          chips();
+        };
+        $("join").onclick = () => {
+          const a = $("expert").value,
+            b = $("critic").value;
+          if (!a || a === b) return tip("选择分析模型，复核模型需与它不同。");
+          if (multi) return tip("请先关闭分任务。");
+          if (!Object.entries(cfg.models).some(([k, m]) => m.ready && unattended(m) && k !== a && k !== b))
+            return tip("请为汇总保留一个独立可用的模型。");
+          team = [a, b].filter(Boolean);
+          closeUI();
+          chips();
+        };
+      }
+      async function picture(name, src) {
+        if (busy || multi) return tip("请在单题模式下添加图片。");
+        lock(true);
+        try {
+          const img = new Image();
+          img.src = src;
+          await img.decode();
+          const factor = Math.min(1, 1800 / Math.max(img.width, img.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(factor * img.width));
+          canvas.height = Math.max(1, Math.round(factor * img.height));
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "white";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          progress("正在本机识图，请稍候…");
+          let jpeg = canvas.toDataURL("image/jpeg", 0.94);
+          const r = await api.read_image(name, jpeg.split(",")[1]);
+          if (r.error) return tip(r.error);
+          file = { image: true, name, src: jpeg, text: r.text, truncated: r.truncated, confirmed: false };
+          chips();
+          reviewImage();
+        } catch {
+          tip("无法读取图片，请换用清晰的 PNG 或 JPG 图片。");
+        } finally {
+          lock(false);
+        }
+      }
+      function reviewImage() {
+        file.confirmed = false;
+        show(
+          "核对图片内容",
+          '<img style="width:100%;max-height:240px;object-fit:contain" alt="本次图片" id="shot">' +
+            emptyMsg(
+              "只发送下方文字，原图留在本机。请检查公式、图形和隐私内容。可以留空主输入框，直接解答图中题目。",
+            ) +
+            (file.truncated ? emptyMsg("内容较长，只保留了前 30,000 字符。建议分图提问。") : "") +
+            '<textarea id="readout" rows="7" maxlength="30000" aria-label="识别结果"></textarea>',
+          '<button id="forgetShot">移除图片</button><button id="keepShot" class="btn">使用这些文字</button>',
+        );
+        $("shot").src = file.src;
+        $("readout").value = file.text;
+        $("forgetShot").onclick = () => {
+          file = null;
+          closeUI();
+          chips();
+        };
+        $("readout").oninput = () => {
+          file.text = $("readout").value;
+        };
+        $("keepShot").onclick = () => {
+          if (!$("readout").value.trim()) return tip("请填写题目。");
+          file.text = $("readout").value.trim();
+          file.confirmed = true;
+          closeUI();
+          chips();
+          $("query").focus();
+        };
+      }
+      function receiveImage(blob) {
+        if (!blob || !/^image\/(png|jpeg|webp|bmp)$/.test(blob.type) || blob.size > 20 * 1024 * 1024)
+          return tip("请选择 20 MB 以内的 PNG、JPEG、WebP 或 BMP。");
+        const src = URL.createObjectURL(blob);
+        picture(blob.name || "截图.png", src).finally(() => URL.revokeObjectURL(src));
+      }
+      document.addEventListener("paste", (e) => {
+        if (modal.open) return;
+        const shot = Array.from(e.clipboardData.files).find((item) => item.type.startsWith("image/"));
+        if (shot) {
+          e.preventDefault();
+          receiveImage(shot);
+        }
+      });
+      window.addEventListener("dragover", (e) => e.preventDefault());
+      window.addEventListener("drop", (e) => {
+        e.preventDefault();
+        if (!modal.open && e.dataTransfer.files.length) receiveImage(e.dataTransfer.files[0]);
+      });
+
       $("query").onkeydown = (e) => {
         if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
           e.preventDefault();
@@ -1997,8 +3288,11 @@
         api = window.pywebview.api;
         cfg = await api.state();
         update();
+        const s = await api.quota();
+        if (s.config) quotaBadge(s.config);
         $("query").focus();
       });
     </script>
+    <!-- category interface -->
   </body>
 </html>
